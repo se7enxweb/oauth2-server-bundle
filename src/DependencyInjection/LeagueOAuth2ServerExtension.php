@@ -343,6 +343,9 @@ final class LeagueOAuth2ServerExtension extends Extension implements PrependExte
         ;
     }
 
+    /**
+     * @param mixed[] $config
+     */
     private function configureOpenIdConnect(PhpFileLoader $loader, ContainerBuilder $container, array $config): void
     {
         $oidc = $config['openid_connect'];

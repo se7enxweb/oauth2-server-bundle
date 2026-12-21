@@ -46,7 +46,7 @@ final class DiscoveryController
     {
         $issuer = $this->issuer->getIssuer();
         $parts = parse_url($issuer);
-        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . (string) $parts['port'] : '');
         $url = function (string $route) use ($origin): string {
             return $origin . $this->urlGenerator->generate($route, [], UrlGeneratorInterface::ABSOLUTE_PATH);
         };

@@ -42,9 +42,10 @@ final class UserInfoController
     public function indexAction(Request $request): Response
     {
         $header = $request->headers->get('Authorization');
-        if ((null === $header || '' === $header) && $request->isMethod('POST') && \is_string($request->request->get('access_token'))) {
+        $posted = $request->isMethod('POST') ? $request->request->get('access_token') : null;
+        if ((null === $header || '' === $header) && \is_string($posted) && '' !== $posted) {
             $request = $request->duplicate();
-            $request->headers->set('Authorization', 'Bearer ' . $request->request->get('access_token'));
+            $request->headers->set('Authorization', 'Bearer ' . $posted);
             $header = $request->headers->get('Authorization');
         }
         if (null === $header || '' === $header) {
@@ -55,15 +56,17 @@ final class UserInfoController
         } catch (OAuthServerException $e) {
             return self::bearerError('invalid_token', 'The access token is unknown, revoked or expired.');
         }
-        $scopes = (array) $validated->getAttribute('oauth_scopes', []);
+        $scopes = OpenIdConnect::strings($validated->getAttribute('oauth_scopes', []));
         if (!OpenIdConnect::hasScope($scopes, OpenIdConnect::SCOPE_OPENID)) {
             return self::bearerError('insufficient_scope', 'The access token was not issued for the scope openid.');
         }
-        $data = $this->store->get(GrantStore::ACCESS_TOKEN, (string) $validated->getAttribute('oauth_access_token_id'));
-        if (null === $data || !isset($data['claims']['sub'])) {
+        $tokenId = $validated->getAttribute('oauth_access_token_id');
+        $data = \is_string($tokenId) ? $this->store->get(GrantStore::ACCESS_TOKEN, $tokenId) : null;
+        $claims = null !== $data ? OpenIdConnect::grantClaims($data) : null;
+        if (null === $claims) {
             return self::bearerError('invalid_token', 'The access token carries no OpenID Connect grant.');
         }
-        $response = new JsonResponse(OpenIdConnect::userClaims($data['claims'], $scopes));
+        $response = new JsonResponse(OpenIdConnect::userClaims($claims, $scopes));
         $response->setEncodingOptions(\JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
         $response->headers->set('Cache-Control', 'no-store');
         $response->headers->set('Pragma', 'no-cache');

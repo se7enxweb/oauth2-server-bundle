@@ -29,6 +29,15 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
         $this->emailVerified = $emailVerified;
     }
 
+    /**
+     * The user object is duck-typed (an API user of the application, whatever its class), so its properties are mixed.
+     *
+     * @psalm-suppress MixedAssignment
+     * @psalm-suppress MixedPropertyFetch
+     * @psalm-suppress MixedOperand
+     * @psalm-suppress MixedMethodCall
+     * @psalm-suppress DeprecatedMethod getUsername() of a Symfony 5.4 user without getUserIdentifier()
+     */
     public function getClaims(UserInterface $user): array
     {
         $identifier = method_exists($user, 'getUserIdentifier') ? $user->getUserIdentifier() : $user->getUsername();
@@ -40,6 +49,9 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
         if (method_exists($user, 'getAPIUser')) {
             try {
                 $apiUser = $user->getAPIUser();
+                if (!\is_object($apiUser)) {
+                    return $claims;
+                }
                 $info = $apiUser->contentInfo ?? null;
                 if (null !== $info && !empty($info->remoteId)) {
                     $claims['sub'] = hash('sha256', 'oidc-sub:' . $info->remoteId);

@@ -46,13 +46,13 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException when it is too long or not text
      */
-    public static function nonce($nonce): ?string
+    public static function nonce(mixed $nonce): ?string
     {
         if (null === $nonce || '' === $nonce) {
             return null;
         }
         if (!\is_string($nonce) || \strlen($nonce) > self::NONCE_MAX_LENGTH) {
-            throw new \InvalidArgumentException('nonce must be text of at most ' . self::NONCE_MAX_LENGTH . ' characters');
+            throw new \InvalidArgumentException(\sprintf('nonce must be text of at most %d characters', self::NONCE_MAX_LENGTH));
         }
 
         return $nonce;
@@ -65,7 +65,7 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException for an unknown value, or none together with another one
      */
-    public static function prompt($prompt): array
+    public static function prompt(mixed $prompt): array
     {
         if (null === $prompt || '' === $prompt) {
             return [];
@@ -73,7 +73,8 @@ final class OpenIdConnect
         if (!\is_string($prompt)) {
             throw new \InvalidArgumentException('prompt must be text');
         }
-        $values = array_values(array_unique(preg_split('/[ ]+/', trim($prompt), -1, \PREG_SPLIT_NO_EMPTY) ?: []));
+        $split = preg_split('/[ ]+/', trim($prompt), -1, \PREG_SPLIT_NO_EMPTY);
+        $values = array_values(array_unique(false === $split ? [] : $split));
         foreach ($values as $value) {
             if (!\in_array($value, ['none', 'login', 'consent', 'select_account'], true)) {
                 throw new \InvalidArgumentException('unsupported prompt value ' . $value);
@@ -91,7 +92,7 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException
      */
-    public static function maxAge($maxAge): ?int
+    public static function maxAge(mixed $maxAge): ?int
     {
         if (null === $maxAge || '' === $maxAge) {
             return null;
@@ -115,7 +116,7 @@ final class OpenIdConnect
         if (!$fresh && null === $maxAge) {
             return false;
         }
-        if (!$authTime) {
+        if (null === $authTime || $authTime <= 0) {
             return true;
         }
         if (null !== $maxAge && $now - $authTime > $maxAge) {
@@ -172,7 +173,7 @@ final class OpenIdConnect
     public static function idTokenClaims(string $issuer, string $clientId, array $userClaims, int $now, int $ttl, ?int $authTime = null, ?string $nonce = null, ?string $accessToken = null): array
     {
         $claims = ['iss' => $issuer, 'sub' => (string) $userClaims['sub'], 'aud' => $clientId, 'exp' => $now + max(60, $ttl), 'iat' => $now];
-        if ($authTime) {
+        if (null !== $authTime && $authTime > 0) {
             $claims['auth_time'] = $authTime;
         }
         if (null !== $nonce && '' !== $nonce) {
@@ -193,11 +194,45 @@ final class OpenIdConnect
      */
     public static function audience(array $claims): ?string
     {
-        $aud = $claims['aud'] ?? null;
-        if (\is_array($aud)) {
-            $aud = $claims['azp'] ?? reset($aud);
+        $audience = $claims['aud'] ?? null;
+        if (\is_array($audience)) {
+            $audience = $claims['azp'] ?? ([] === $audience ? null : reset($audience));
         }
 
-        return \is_string($aud) && '' !== $aud ? $aud : null;
+        return \is_string($audience) && '' !== $audience ? $audience : null;
+    }
+
+    /**
+     * The user's claims kept with a grant (GrantStore), null when they have no sub.
+     *
+     * @param array<string, mixed> $grant
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function grantClaims(array $grant): ?array
+    {
+        $claims = Jwt::object($grant['claims'] ?? null);
+
+        return null !== $claims && \is_string($claims['sub'] ?? null) && '' !== $claims['sub'] ? $claims : null;
+    }
+
+    /**
+     * The strings of a list (scopes), anything else left out.
+     *
+     * @return list<string>
+     */
+    public static function strings(mixed $values): array
+    {
+        $strings = [];
+        if (\is_array($values)) {
+            /** @var mixed $value */
+            foreach ($values as $value) {
+                if (\is_string($value)) {
+                    $strings[] = $value;
+                }
+            }
+        }
+
+        return $strings;
     }
 }

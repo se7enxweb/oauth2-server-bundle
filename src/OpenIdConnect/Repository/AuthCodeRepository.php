@@ -71,7 +71,7 @@ final class AuthCodeRepository implements AuthCodeRepositoryInterface
         $nonce = null;
         $authTime = null;
         if (null !== $request) {
-            $value = $request->query->get('nonce', $request->request->get('nonce'));
+            $value = $request->query->get('nonce') ?? $request->request->get('nonce');
             $nonce = \is_string($value) && '' !== $value && \strlen($value) <= OpenIdConnect::NONCE_MAX_LENGTH ? $value : null;
             if ($request->hasSession()) {
                 $time = (int) $request->getSession()->get(OpenIdConnect::AUTH_TIME_SESSION_KEY, 0);
