@@ -100,7 +100,8 @@ final class ClientManager implements ClientManagerInterface
      */
     private static function setFieldFilter(QueryBuilder $qb, string $field, array $values): void
     {
-        foreach ($values as $key => $value) {
+        foreach ($values as $index => $value) {
+            $key = (string) $index;
             $qb->andWhere(
                 $qb->expr()->orX(
                     $qb->expr()->eq('c.' . $field, ':' . $field . $key),
