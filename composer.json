@@ -1,9 +1,19 @@
 {
-    "name": "league/oauth2-server-bundle",
+    "name": "se7enxweb/oauth2-server-bundle",
     "type": "symfony-bundle",
-    "description": "Symfony bundle .",
-    "keywords": ["oauth2", "authorization", "server", "bundle", "auth", "bundle"],
-    "homepage": "https://github.com/thephpleague/oauth2-server-bundle",
+    "description": "Symfony bundle for the OAuth2 Server (league/oauth2-server) with OpenID Connect 1.0: ID tokens, discovery, JWKS with key rotation, userinfo, end session and token revocation. Maintained by 7x for Exponential Platform.",
+    "keywords": [
+        "oauth2",
+        "openid",
+        "openid-connect",
+        "oidc",
+        "authorization",
+        "server",
+        "bundle",
+        "auth",
+        "exponential"
+    ],
+    "homepage": "https://github.com/se7enxweb/oauth2-server-bundle",
     "license": "MIT",
     "authors": [
         {
@@ -13,14 +23,24 @@
         {
             "name": "All contributors",
             "homepage": "https://github.com/thephpleague/oauth2-server-bundle/graphs/contributors"
+        },
+        {
+            "name": "7x",
+            "email": "partners@se7enx.com",
+            "homepage": "https://se7enx.com"
         }
     ],
+    "replace": {
+        "league/oauth2-server-bundle": "self.version"
+    },
     "require": {
         "php": "^8.2",
         "ext-openssl": "*",
+        "ext-sodium": "*",
         "lcobucci/jwt": "^5.6",
         "league/oauth2-server": "^9.2",
         "nyholm/psr7": "^1.4",
+        "psr/cache": "^1.0|^2.0|^3.0",
         "psr/http-factory": "^1.0",
         "symfony/clock": "^7.4|^8.1",
         "symfony/deprecation-contracts": "^3.0",
@@ -55,13 +75,22 @@
         "doctrine/orm": "Allow usage of doctrine as persistence layer"
     },
     "autoload": {
-        "psr-4": { "League\\Bundle\\OAuth2ServerBundle\\": "src/" }
+        "psr-4": {
+            "League\\Bundle\\OAuth2ServerBundle\\": "src/"
+        }
     },
     "autoload-dev": {
-        "psr-4": { "League\\Bundle\\OAuth2ServerBundle\\Tests\\": "tests/" }
+        "psr-4": {
+            "League\\Bundle\\OAuth2ServerBundle\\Tests\\": "tests/"
+        }
     },
     "config": {
         "sort-packages": true
     },
-    "minimum-stability": "dev"
+    "minimum-stability": "dev",
+    "extra": {
+        "branch-alias": {
+            "dev-6.x": "6.x-dev"
+        }
+    }
 }
