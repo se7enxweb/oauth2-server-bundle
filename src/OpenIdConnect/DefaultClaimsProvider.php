@@ -29,6 +29,14 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
         $this->emailVerified = $emailVerified;
     }
 
+    /**
+     * The user object is duck-typed (an API user of the application, whatever its class), so its properties are mixed.
+     *
+     * @psalm-suppress MixedAssignment
+     * @psalm-suppress MixedPropertyFetch
+     * @psalm-suppress MixedOperand
+     * @psalm-suppress MixedMethodCall
+     */
     public function getClaims(UserInterface $user): array
     {
         $identifier = $user->getUserIdentifier();

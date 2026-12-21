@@ -22,11 +22,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'league:oauth2-server:openid-keys', description: 'List, rotate or purge the OpenID Connect signing keys.')]
 final class OpenIdKeysCommand extends Command
 {
-    /**
-     * @var string
-     */
-    protected static $defaultName = 'league:oauth2-server:openid-keys';
-
     private SigningKeys $keys;
 
     private string $algorithm;
@@ -49,7 +44,8 @@ final class OpenIdKeysCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $alg = strtoupper((string) ($input->getOption('alg') ?? $this->algorithm));
+        $option = $input->getOption('alg');
+        $alg = strtoupper(\is_string($option) ? $option : $this->algorithm);
         if (!\in_array($alg, Jwt::algorithms(), true)) {
             $io->error(\sprintf('Unsupported algorithm %s: RS256 or ES256.', $alg));
 

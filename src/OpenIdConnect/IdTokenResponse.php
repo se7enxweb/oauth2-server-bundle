@@ -13,6 +13,10 @@ use Psr\Http\Message\ResponseInterface;
  * openid, with the nonce of the authorization request (not on a refresh), the time the user signed in and at_hash
  * of the access token in this response. Without the scope openid it is the plain bearer token response.
  *
+ * The access and refresh tokens and the keys are set by the authorization server for each response, as for its parent.
+ *
+ * @psalm-suppress PropertyNotSetInConstructor
+ *
  * @author 7x <partners@se7enx.com>
  */
 class IdTokenResponse extends BearerTokenResponse
@@ -44,20 +48,24 @@ class IdTokenResponse extends BearerTokenResponse
             return $response;
         }
         $data = $this->context->get() ?? $this->store->get(GrantStore::ACCESS_TOKEN, $this->accessToken->getIdentifier());
-        if (null === $data || !isset($data['claims']['sub'])) {
+        $claims = null !== $data ? OpenIdConnect::grantClaims($data) : null;
+        if (null === $data || null === $claims) {
             return $response;
         }
-        $body = json_decode((string) $response->getBody(), true);
-        if (!\is_array($body) || !isset($body['access_token'])) {
+        $body = Jwt::object(json_decode((string) $response->getBody(), true));
+        $accessToken = $body['access_token'] ?? null;
+        if (null === $body || !\is_string($accessToken)) {
             return $response;
         }
+        $authTime = $data['auth_time'] ?? null;
+        $nonce = $data['nonce'] ?? null;
         $body['id_token'] = $this->issuer->issue(
             $this->accessToken->getClient()->getIdentifier(),
-            $data['claims'],
+            $claims,
             $scopes,
-            isset($data['auth_time']) ? (int) $data['auth_time'] : null,
-            ($data['grant'] ?? null) === 'authorization_code' ? ($data['nonce'] ?? null) : null,
-            (string) $body['access_token']
+            \is_int($authTime) ? $authTime : null,
+            'authorization_code' === ($data['grant'] ?? null) && \is_string($nonce) ? $nonce : null,
+            $accessToken
         );
         $body['scope'] = implode(' ', $scopes);
 

@@ -44,9 +44,8 @@ final class GrantStore
     public function get(string $kind, string $identifier): ?array
     {
         $item = $this->pool->getItem(self::key($kind, $identifier));
-        $value = $item->isHit() ? $item->get() : null;
 
-        return \is_array($value) ? $value : null;
+        return $item->isHit() ? Jwt::object($item->get()) : null;
     }
 
     private static function key(string $kind, string $identifier): string

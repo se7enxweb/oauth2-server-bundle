@@ -34,7 +34,7 @@ final class Jwt
      */
     public static function base64UrlEncode(string $data): string
     {
-        return rtrim(strtr(base64_encode((string) $data), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
     /**
@@ -42,7 +42,6 @@ final class Jwt
      */
     public static function base64UrlDecode(string $data): string|false
     {
-        $data = (string) $data;
         if (!preg_match('/^[A-Za-z0-9_-]*$/', $data)) {
             return false;
         }
@@ -50,7 +49,7 @@ final class Jwt
         if (1 === $padding) {
             return false;
         }
-        if ($padding) {
+        if (0 !== $padding) {
             $data .= str_repeat('=', 4 - $padding);
         }
 
@@ -74,9 +73,9 @@ final class Jwt
         if (!\in_array($alg, self::algorithms(), true)) {
             throw new \RuntimeException("JWT: unsupported algorithm $alg");
         }
-        $header = ['alg' => $alg, 'typ' => 'JWT', 'kid' => (string) $kid];
+        $header = ['alg' => $alg, 'typ' => 'JWT', 'kid' => $kid];
         $input = self::base64UrlEncode(self::json($header)) . '.' . self::base64UrlEncode(self::json($claims));
-        $key = openssl_pkey_get_private((string) $privateKeyPem);
+        $key = openssl_pkey_get_private($privateKeyPem);
         if (false === $key) {
             throw new \RuntimeException('JWT: the signing key cannot be read');
         }
@@ -96,7 +95,6 @@ final class Jwt
      * malformed, or when its algorithm is not the one of the key with its kid. Expiry and the other claims are not
      * checked here (the caller decides: an id_token_hint may have expired).
      *
-     * @param string $token
      * @param array<string, mixed> $jwks a JWK set: array( 'keys' => array( jwk, ... ) ), as self::publicJwk() makes them
      *
      * @return array{header: array<string, mixed>, claims: array<string, mixed>}|null
@@ -110,20 +108,29 @@ final class Jwt
         if (3 !== \count($parts)) {
             return null;
         }
-        $header = json_decode((string) self::base64UrlDecode($parts[0]), true);
-        $claims = json_decode((string) self::base64UrlDecode($parts[1]), true);
+        $headerJson = self::base64UrlDecode($parts[0]);
+        $claimsJson = self::base64UrlDecode($parts[1]);
         $signature = self::base64UrlDecode($parts[2]);
-        if (!\is_array($header) || !\is_array($claims) || false === $signature || '' === $signature
-             || !isset($header['alg']) || !\is_string($header['alg']) || !\in_array($header['alg'], self::algorithms(), true)) {
+        if (false === $headerJson || false === $claimsJson || false === $signature || '' === $signature) {
             return null;
         }
+        $header = self::object(json_decode($headerJson, true));
+        $claims = self::object(json_decode($claimsJson, true));
+        $alg = $header['alg'] ?? null;
+        if (null === $claims || !\is_string($alg) || !\in_array($alg, self::algorithms(), true)) {
+            return null;
+        }
+        /** @var array<string, mixed> $header */
         $kid = isset($header['kid']) && \is_string($header['kid']) ? $header['kid'] : null;
         $keys = isset($jwks['keys']) && \is_array($jwks['keys']) ? $jwks['keys'] : [];
-        foreach ($keys as $jwk) {
-            if (!\is_array($jwk) || !isset($jwk['alg']) || $jwk['alg'] !== $header['alg']) {
+        /** @var mixed $item */
+        foreach ($keys as $item) {
+            $jwk = self::object($item);
+            if (null === $jwk || ($jwk['alg'] ?? null) !== $alg) {
                 continue;
             }
-            if (null !== $kid && (!isset($jwk['kid']) || !hash_equals((string) $jwk['kid'], $kid))) {
+            $jwkKid = $jwk['kid'] ?? null;
+            if (null !== $kid && (!\is_string($jwkKid) || !hash_equals($jwkKid, $kid))) {
                 continue;
             }
             $pem = self::jwkToPem($jwk);
@@ -131,7 +138,7 @@ final class Jwt
                 continue;
             }
             $raw = $signature;
-            if (self::ES256 === $header['alg']) {
+            if (self::ES256 === $alg) {
                 if (64 !== \strlen($raw)) {
                     continue;
                 }
@@ -177,20 +184,25 @@ final class Jwt
      */
     public static function publicJwk(string $privateKeyPem, string $alg, string $kid): ?array
     {
-        $key = openssl_pkey_get_private((string) $privateKeyPem);
+        $key = openssl_pkey_get_private($privateKeyPem);
         if (false === $key) {
             return null;
         }
         $details = openssl_pkey_get_details($key);
-        if (self::RS256 === $alg && isset($details['rsa']['n'], $details['rsa']['e'])) {
-            return ['kty' => 'RSA', 'use' => 'sig', 'alg' => $alg, 'kid' => (string) $kid,
-                'n' => self::base64UrlEncode($details['rsa']['n']),
-                'e' => self::base64UrlEncode($details['rsa']['e'])];
+        if (false === $details) {
+            return null;
         }
-        if (self::ES256 === $alg && isset($details['ec']['x'], $details['ec']['y'])) {
-            return ['kty' => 'EC', 'use' => 'sig', 'alg' => $alg, 'kid' => (string) $kid, 'crv' => 'P-256',
-                'x' => self::base64UrlEncode(str_pad($details['ec']['x'], 32, "\0", \STR_PAD_LEFT)),
-                'y' => self::base64UrlEncode(str_pad($details['ec']['y'], 32, "\0", \STR_PAD_LEFT))];
+        $rsa = $details['rsa'] ?? null;
+        $ec = $details['ec'] ?? null;
+        if (self::RS256 === $alg && \is_array($rsa) && isset($rsa['n'], $rsa['e']) && \is_string($rsa['n']) && \is_string($rsa['e'])) {
+            return ['kty' => 'RSA', 'use' => 'sig', 'alg' => $alg, 'kid' => $kid,
+                'n' => self::base64UrlEncode($rsa['n']),
+                'e' => self::base64UrlEncode($rsa['e'])];
+        }
+        if (self::ES256 === $alg && \is_array($ec) && isset($ec['x'], $ec['y']) && \is_string($ec['x']) && \is_string($ec['y'])) {
+            return ['kty' => 'EC', 'use' => 'sig', 'alg' => $alg, 'kid' => $kid, 'crv' => 'P-256',
+                'x' => self::base64UrlEncode(str_pad($ec['x'], 32, "\0", \STR_PAD_LEFT)),
+                'y' => self::base64UrlEncode(str_pad($ec['y'], 32, "\0", \STR_PAD_LEFT))];
         }
 
         return null;
@@ -203,10 +215,11 @@ final class Jwt
      */
     public static function thumbprint(array $jwk): string
     {
-        if (isset($jwk['kty']) && 'EC' === $jwk['kty']) {
-            $members = ['crv' => $jwk['crv'], 'kty' => 'EC', 'x' => $jwk['x'], 'y' => $jwk['y']];
+        $value = static fn (string $name): string => isset($jwk[$name]) && \is_string($jwk[$name]) ? $jwk[$name] : '';
+        if ('EC' === $value('kty')) {
+            $members = ['crv' => $value('crv'), 'kty' => 'EC', 'x' => $value('x'), 'y' => $value('y')];
         } else {
-            $members = ['e' => $jwk['e'], 'kty' => 'RSA', 'n' => $jwk['n']];
+            $members = ['e' => $value('e'), 'kty' => 'RSA', 'n' => $value('n')];
         }
 
         return self::base64UrlEncode(hash('sha256', self::json($members), true));
@@ -219,9 +232,15 @@ final class Jwt
      */
     public static function jwkToPem(array $jwk): ?string
     {
-        if (isset($jwk['kty'], $jwk['n'], $jwk['e']) && 'RSA' === $jwk['kty']) {
-            $n = self::base64UrlDecode($jwk['n']);
-            $e = self::base64UrlDecode($jwk['e']);
+        $kty = $jwk['kty'] ?? null;
+        $member = static fn (string $name): ?string => isset($jwk[$name]) && \is_string($jwk[$name]) ? $jwk[$name] : null;
+        $nText = $member('n');
+        $eText = $member('e');
+        $xText = $member('x');
+        $yText = $member('y');
+        if ('RSA' === $kty && null !== $nText && null !== $eText) {
+            $n = self::base64UrlDecode($nText);
+            $e = self::base64UrlDecode($eText);
             if (false === $n || false === $e || '' === $n || '' === $e) {
                 return null;
             }
@@ -229,9 +248,9 @@ final class Jwt
             // AlgorithmIdentifier rsaEncryption (1.2.840.113549.1.1.1), NULL parameters
             $algorithm = self::derSequence("\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00");
             $der = self::derSequence($algorithm . "\x03" . self::derLength(\strlen($rsaPublicKey) + 1) . "\x00" . $rsaPublicKey);
-        } elseif (isset($jwk['kty'], $jwk['crv'], $jwk['x'], $jwk['y']) && 'EC' === $jwk['kty'] && 'P-256' === $jwk['crv']) {
-            $x = self::base64UrlDecode($jwk['x']);
-            $y = self::base64UrlDecode($jwk['y']);
+        } elseif ('EC' === $kty && 'P-256' === $member('crv') && null !== $xText && null !== $yText) {
+            $x = self::base64UrlDecode($xText);
+            $y = self::base64UrlDecode($yText);
             if (false === $x || false === $y || 32 !== \strlen($x) || 32 !== \strlen($y)) {
                 return null;
             }
@@ -280,9 +299,29 @@ final class Jwt
      */
     public static function rawToDer(string $raw): string
     {
-        $half = (int) (\strlen($raw) / 2);
+        $half = intdiv(\strlen($raw), 2);
 
         return self::derSequence(self::derInteger(substr($raw, 0, $half)) . self::derInteger(substr($raw, $half)));
+    }
+
+    /**
+     * A decoded JSON object as an array with string keys, null when it is no object.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function object(mixed $value): ?array
+    {
+        if (!\is_array($value)) {
+            return null;
+        }
+        $object = [];
+        /** @var mixed $item */
+        foreach ($value as $name => $item) {
+            /** @psalm-suppress MixedAssignment the members of a JSON object are mixed by nature */
+            $object[(string) $name] = $item;
+        }
+
+        return $object;
     }
 
     /** JSON as the tokens carry it: no escaped slashes, UTF-8 as it is */
@@ -293,7 +332,7 @@ final class Jwt
 
     private static function derInteger(string $bytes): string
     {
-        $bytes = ltrim((string) $bytes, "\0");
+        $bytes = ltrim($bytes, "\0");
         if ('' === $bytes || \ord($bytes[0]) > 0x7F) {
             $bytes = "\0" . $bytes;
         }
