@@ -36,11 +36,10 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
      * @psalm-suppress MixedPropertyFetch
      * @psalm-suppress MixedOperand
      * @psalm-suppress MixedMethodCall
-     * @psalm-suppress DeprecatedMethod getUsername() of a Symfony 5.4 user without getUserIdentifier()
      */
     public function getClaims(UserInterface $user): array
     {
-        $identifier = method_exists($user, 'getUserIdentifier') ? $user->getUserIdentifier() : $user->getUsername();
+        $identifier = $user->getUserIdentifier();
         $claims = [
             'sub' => hash_hmac('sha256', 'oidc-sub:' . $identifier, $this->secret),
             'preferred_username' => $identifier,

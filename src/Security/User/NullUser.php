@@ -21,6 +21,12 @@ final class NullUser implements UserInterface
         return '';
     }
 
+    /**
+     * The user of a client credentials grant has no identifier (Symfony 7 declares it non-empty).
+     *
+     * @psalm-suppress InvalidReturnType
+     * @psalm-suppress InvalidReturnStatement
+     */
     public function getUserIdentifier(): string
     {
         return '';

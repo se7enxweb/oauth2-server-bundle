@@ -194,12 +194,14 @@ final class OpenIdConnect
      */
     public static function audience(array $claims): ?string
     {
-        $audience = $claims['aud'] ?? null;
-        if (\is_array($audience)) {
-            $audience = $claims['azp'] ?? ([] === $audience ? null : reset($audience));
+        if (isset($claims['aud']) && \is_array($claims['aud'])) {
+            $list = $claims['aud'];
+            $audience = self::string($claims['azp'] ?? null) ?? ([] === $list ? null : self::string(reset($list)));
+        } else {
+            $audience = self::string($claims['aud'] ?? null);
         }
 
-        return \is_string($audience) && '' !== $audience ? $audience : null;
+        return null !== $audience && '' !== $audience ? $audience : null;
     }
 
     /**
@@ -234,5 +236,21 @@ final class OpenIdConnect
         }
 
         return $strings;
+    }
+
+    /**
+     * A value that must be text: the text, null for anything else.
+     */
+    public static function string(mixed $value): ?string
+    {
+        return \is_string($value) ? $value : null;
+    }
+
+    /**
+     * A value that must be an integer: the integer, null for anything else.
+     */
+    public static function int(mixed $value): ?int
+    {
+        return \is_int($value) ? $value : null;
     }
 }

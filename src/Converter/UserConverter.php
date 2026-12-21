@@ -14,6 +14,8 @@ final class UserConverter implements UserConverterInterface
      * @psalm-suppress ArgumentTypeCoercion
      * @psalm-suppress DeprecatedMethod
      * @psalm-suppress UndefinedInterfaceMethod
+     * @psalm-suppress MixedAssignment the identifier of a Symfony 5.4 user, whose interface does not declare it
+     * @psalm-suppress MixedArgument
      */
     public function toLeague(UserInterface $user): UserEntityInterface
     {
