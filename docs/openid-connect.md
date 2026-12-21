@@ -52,6 +52,10 @@ oauth2_openid_connect:
 With the prefix `/oauth2` and the issuer `https://www.example.com/oauth2`, the discovery document is at
 `https://www.example.com/oauth2/.well-known/openid-configuration`.
 
+The bundle's own [authorization server metadata](authorization-server-metadata.md) (RFC 8414,
+`/.well-known/oauth-authorization-server`) can be served next to it. Both documents list the scopes of OpenID Connect
+when it is enabled; the discovery document above is the one OpenID Connect clients read.
+
 Security: `/oauth2/authorize` and `/oauth2/logout` must be behind the firewall users sign in with (the same firewall
 context), so that the end-session end point sees and ends the user's session. The token, userinfo, JWKS, discovery
 and revocation end points need no firewall.

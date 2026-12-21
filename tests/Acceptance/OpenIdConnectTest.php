@@ -18,12 +18,13 @@ use League\Bundle\OAuth2ServerBundle\OpenIdConnect\OpenIdConnect;
 use League\Bundle\OAuth2ServerBundle\Tests\Fixtures\FixtureFactory;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
+use Symfony\Component\Clock\NativeClock;
 
 /**
  * OpenID Connect end to end in the test kernel: discovery, sign-in with the scope openid and a nonce, the ID token
  * (verified against the JWKS document), userinfo, refresh, revocation, prompt=none and end session.
  */
-final class OpenIdConnectTest extends AbstractAcceptanceTest
+final class OpenIdConnectTest extends AbstractAcceptanceTestCase
 {
     private const REDIRECT_URI = 'https://rp.example.org/callback';
     private const CLIENT = 'oidc_client';
@@ -40,7 +41,8 @@ final class OpenIdConnectTest extends AbstractAcceptanceTest
             $this->client->getContainer()->get(AccessTokenManagerInterface::class),
             $this->client->getContainer()->get(RefreshTokenManagerInterface::class),
             $this->client->getContainer()->get(AuthorizationCodeManagerInterface::class),
-            $this->client->getContainer()->get(DeviceCodeManagerInterface::class)
+            $this->client->getContainer()->get(DeviceCodeManagerInterface::class),
+            new NativeClock(),
         );
         // a client with the scopes of OpenID Connect (a client saved without scopes gets the default scopes)
         $this->client->getContainer()->get(ClientManagerInterface::class)->save(
