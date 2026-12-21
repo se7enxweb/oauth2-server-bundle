@@ -27,6 +27,7 @@ use League\Bundle\OAuth2ServerBundle\OpenIdConnect\Repository\AccessTokenReposit
 use League\Bundle\OAuth2ServerBundle\OpenIdConnect\Repository\AuthCodeRepository;
 use League\Bundle\OAuth2ServerBundle\OpenIdConnect\Repository\RefreshTokenRepository;
 use League\Bundle\OAuth2ServerBundle\OpenIdConnect\SigningKeys;
+use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\ResourceServer;
 use Symfony\Component\Security\Http\Event\InteractiveLoginEvent;
 
@@ -119,6 +120,7 @@ return static function (ContainerConfigurator $container): void {
                 service(ResourceServer::class),
                 service('league.oauth2_server.factory.psr_http'),
                 service(RefreshTokenDecrypter::class),
+                service(ClientRepositoryInterface::class),
             ])
             ->tag('controller.service_arguments')
         ->alias(RevocationController::class, 'league.oauth2_server.openid_connect.controller.revocation')

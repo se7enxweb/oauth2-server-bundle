@@ -9,6 +9,7 @@ use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Manager\RefreshTokenManagerInterface;
 use League\Bundle\OAuth2ServerBundle\OpenIdConnect\RefreshTokenDecrypter;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\ResourceServer;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -43,8 +44,12 @@ final class RevocationController
     /** @var RefreshTokenDecrypter */
     private $decrypter;
 
-    public function __construct(ClientManagerInterface $clientManager, AccessTokenManagerInterface $accessTokenManager, RefreshTokenManagerInterface $refreshTokenManager, ResourceServer $resourceServer, HttpMessageFactoryInterface $httpMessageFactory, RefreshTokenDecrypter $decrypter)
+    /** @var ClientRepositoryInterface */
+    private $clientRepository;
+
+    public function __construct(ClientManagerInterface $clientManager, AccessTokenManagerInterface $accessTokenManager, RefreshTokenManagerInterface $refreshTokenManager, ResourceServer $resourceServer, HttpMessageFactoryInterface $httpMessageFactory, RefreshTokenDecrypter $decrypter, ClientRepositoryInterface $clientRepository)
     {
+        $this->clientRepository = $clientRepository;
         $this->clientManager = $clientManager;
         $this->accessTokenManager = $accessTokenManager;
         $this->refreshTokenManager = $refreshTokenManager;
@@ -70,11 +75,12 @@ final class RevocationController
         if (null === $client || !$client->isActive()) {
             return self::error('invalid_client');
         }
-        if ($client->isConfidential()) {
-            if (!\is_string($secret) || !hash_equals((string) $client->getSecret(), $secret)) {
-                return self::error('invalid_client');
-            }
-        } elseif (null !== $secret && '' !== $secret) {
+        // the client authenticates as at the token end point (the bundle's client repository: a public client without a
+        // secret, a confidential one with its secret, however the secret is stored)
+        if (!$client->isConfidential() && null !== $secret && '' !== $secret) {
+            return self::error('invalid_client');
+        }
+        if (!$this->clientRepository->validateClient($client->getIdentifier(), \is_string($secret) ? $secret : null, null)) {
             return self::error('invalid_client');
         }
 
