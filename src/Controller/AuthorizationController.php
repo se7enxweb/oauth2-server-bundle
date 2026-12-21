@@ -14,6 +14,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -52,6 +53,19 @@ final class AuthorizationController
                 $this->eventFactory->fromAuthorizationRequest($authRequest),
                 OAuth2Events::AUTHORIZATION_REQUEST_RESOLVE
             );
+
+            // OpenID Connect prompt=none (AuthorizationPromptListener): a request that would need a page (a consent
+            // form of the application, or no approval) is answered with error=consent_required
+            $prompt = (array) $request->attributes->get('_oauth2_prompt', []);
+            if (\in_array('none', $prompt, true) && (null !== $event->getResponse() || true !== $event->getAuthorizationResolution())) {
+                $redirectUri = (string) $authRequest->getRedirectUri();
+                $parameters = ['error' => 'consent_required'];
+                if (null !== $authRequest->getState()) {
+                    $parameters['state'] = $authRequest->getState();
+                }
+
+                return new RedirectResponse($redirectUri . (!str_contains($redirectUri, '?') ? '?' : '&') . http_build_query($parameters, '', '&', \PHP_QUERY_RFC3986));
+            }
 
             if ($response = $event->getResponse()) {
                 return $response;
