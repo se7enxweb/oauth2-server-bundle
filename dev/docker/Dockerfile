@@ -1,4 +1,4 @@
-ARG PHP_VERSION=8.1
+ARG PHP_VERSION=8.2
 
 FROM php:${PHP_VERSION}-cli-alpine
 LABEL maintainer="Petar Obradović <petar.obradovic@trikoder.net>"
@@ -60,7 +60,8 @@ RUN su-exec app composer global bin php-cs-fixer require --dev friendsofphp/php-
     && ln -s /home/app/.composer/vendor/bin/php-cs-fixer /app/bin/php-cs-fixer
 
 # Psalm
-RUN su-exec app composer global bin psalm require --dev vimeo/psalm psalm/plugin-symfony \
+# Psalm 5: the version the baseline and the annotations of this line are written for
+RUN su-exec app composer global bin psalm require --dev vimeo/psalm:^5.26 psalm/plugin-symfony:^5.2 \
     && ln -s /home/app/.composer/vendor/bin/psalm /app/bin/psalm
 
 # Enable parallel package installation for Composer

@@ -34,7 +34,7 @@
         "league/oauth2-server-bundle": "self.version"
     },
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "ext-openssl": "*",
         "ext-sodium": "*",
         "doctrine/doctrine-bundle": "^2.7.2",
