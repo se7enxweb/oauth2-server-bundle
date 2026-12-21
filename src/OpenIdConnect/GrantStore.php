@@ -19,12 +19,9 @@ final class GrantStore
     public const ACCESS_TOKEN = 'access';
     public const REFRESH_TOKEN = 'refresh';
 
-    /** @var CacheItemPoolInterface */
-    private $pool;
-
-    public function __construct(CacheItemPoolInterface $pool)
-    {
-        $this->pool = $pool;
+    public function __construct(
+        private readonly CacheItemPoolInterface $pool,
+    ) {
     }
 
     /**

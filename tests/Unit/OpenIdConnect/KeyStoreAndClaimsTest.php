@@ -42,7 +42,7 @@ final class KeyStoreAndClaimsTest extends TestCase
         $user = new InMemoryUser('ann', 'secret');
         $claims = (new DefaultClaimsProvider('kernel secret', true))->getClaims($user);
         $this->assertSame('ann', $claims['preferred_username']);
-        $this->assertSame(64, \strlen($claims['sub']));
+        $this->assertSame(64, \strlen((string) $claims['sub']));
         $this->assertStringNotContainsString('ann', $claims['sub']);
         $this->assertSame($claims['sub'], (new DefaultClaimsProvider('kernel secret'))->getClaims($user)['sub']);
         $this->assertNotSame($claims['sub'], (new DefaultClaimsProvider('other secret'))->getClaims($user)['sub']);
@@ -53,6 +53,9 @@ final class KeyStoreAndClaimsTest extends TestCase
     {
         $info = (object) ['remoteId' => 'faaeb9be3bd98ed09f606fc16d144eca', 'name' => 'Ann Example', 'modificationDate' => new \DateTimeImmutable('@1700000000')];
         $apiUser = new class($info) {
+            /**
+             * @var object
+             */
             public $contentInfo;
             public $login = 'ann';
             public $email = 'ann@example.com';
@@ -68,11 +71,9 @@ final class KeyStoreAndClaimsTest extends TestCase
             }
         };
         $user = new class($apiUser) implements UserInterface {
-            private $apiUser;
-
-            public function __construct(object $apiUser)
-            {
-                $this->apiUser = $apiUser;
+            public function __construct(
+                private readonly object $apiUser,
+            ) {
             }
 
             public function getAPIUser(): object

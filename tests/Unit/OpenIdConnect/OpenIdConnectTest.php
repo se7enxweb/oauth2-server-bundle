@@ -18,10 +18,10 @@ final class OpenIdConnectTest extends TestCase
     public const ISSUER = 'https://www.example.com';
 
     /** @var string|null the stored key set of self::keys() */
-    private $stored;
+    private ?string $stored;
 
     /** @var int writes to the store */
-    private $writes = 0;
+    private int $writes = 0;
 
     protected function setUp(): void
     {
@@ -32,11 +32,11 @@ final class OpenIdConnectTest extends TestCase
         $this->writes = 0;
     }
 
-    private function keys($grace = 600, $rotationDays = 0)
+    private function keys(int $grace = 600, int $rotationDays = 0): SigningKeys
     {
         return new SigningKeys(
-            function () { return $this->stored; },
-            function ($json) {
+            fn () => $this->stored,
+            function ($json): bool {
                 $this->stored = $json;
                 ++$this->writes;
 
@@ -45,7 +45,7 @@ final class OpenIdConnectTest extends TestCase
             $grace, $rotationDays);
     }
 
-    public static function algorithmProvider()
+    public static function algorithmProvider(): array
     {
         return ['RS256' => [Jwt::RS256], 'ES256' => [Jwt::ES256]];
     }
@@ -53,7 +53,7 @@ final class OpenIdConnectTest extends TestCase
     /**
      * @dataProvider algorithmProvider
      */
-    public function testSignedTokenVerifiesAgainstTheKeySet($alg): void
+    public function testSignedTokenVerifiesAgainstTheKeySet(string $alg): void
     {
         $keys = $this->keys();
         $key = $keys->signingKey($alg, 1000);
@@ -169,7 +169,7 @@ final class OpenIdConnectTest extends TestCase
 
     public function testAStoreThatCannotBeWrittenFails(): void
     {
-        $keys = new SigningKeys(static function () { return null; }, static function ($json) { return false; });
+        $keys = new SigningKeys(static fn () => null, static fn ($json) => false);
         $this->expectException(\RuntimeException::class);
         $keys->signingKey(Jwt::RS256);
     }
@@ -188,7 +188,7 @@ final class OpenIdConnectTest extends TestCase
             $pem = Jwt::generatePrivateKey($alg);
             $jwk = Jwt::publicJwk($pem, $alg, 'k');
             $public = openssl_pkey_get_details(openssl_pkey_get_private($pem))['key'];
-            $this->assertSame(trim($public), trim(Jwt::jwkToPem($jwk)), $alg);
+            $this->assertSame(trim((string) $public), trim((string) Jwt::jwkToPem($jwk)), $alg);
         }
     }
 
@@ -228,7 +228,7 @@ final class OpenIdConnectTest extends TestCase
             try {
                 \call_user_func([OpenIdConnect::class, $case[0]], $case[1]);
                 $this->fail($case[0] . ' accepted ' . json_encode($case[1]));
-            } catch (\InvalidArgumentException $e) {
+            } catch (\InvalidArgumentException) {
                 $this->addToAssertionCount(1);
             }
         }

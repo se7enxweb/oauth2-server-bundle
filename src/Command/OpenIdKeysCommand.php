@@ -22,20 +22,15 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'league:oauth2-server:openid-keys', description: 'List, rotate or purge the OpenID Connect signing keys.')]
 final class OpenIdKeysCommand extends Command
 {
-    private SigningKeys $keys;
-
-    private string $algorithm;
-
-    public function __construct(SigningKeys $keys, string $algorithm)
-    {
+    public function __construct(
+        private readonly SigningKeys $keys,
+        private readonly string $algorithm,
+    ) {
         parent::__construct();
-        $this->keys = $keys;
-        $this->algorithm = $algorithm;
     }
 
     protected function configure(): void
     {
-        $this->setDescription('List, rotate or purge the OpenID Connect signing keys.');
         $this->addOption('rotate', null, InputOption::VALUE_NONE, 'Make a new key and retire the active one (it stays published for the grace period).');
         $this->addOption('purge', null, InputOption::VALUE_NONE, 'Remove the keys whose grace period is over.');
         $this->addOption('alg', null, InputOption::VALUE_REQUIRED, 'The algorithm of --rotate: RS256 or ES256 (default: the configured one).');

@@ -171,7 +171,7 @@ final class Jwt
         $key = openssl_pkey_new($options);
         $pem = '';
         if (false === $key || !openssl_pkey_export($key, $pem)) {
-            throw new \RuntimeException('JWT: openssl could not make a key (' . (string) openssl_error_string() . ')');
+            throw new \RuntimeException('JWT: openssl could not make a key (' . openssl_error_string() . ')');
         }
 
         return $pem;
@@ -348,11 +348,11 @@ final class Jwt
     private static function derLength(int $length): string
     {
         if ($length < 0x80) {
-            return \chr($length);
+            return \chr($length & 0x7F);
         }
         $bytes = ltrim(pack('N', $length), "\0");
 
-        return \chr(0x80 | \strlen($bytes)) . $bytes;
+        return \chr((0x80 | \strlen($bytes)) & 0xFF) . $bytes;
     }
 
     private static function readByte(string $data, int &$offset): int

@@ -15,19 +15,16 @@ final class FileKeyStore implements KeyStoreInterface
 {
     private const PREFIX = 'oidc1:';
 
-    /** @var string */
-    private $path;
-
-    /** @var string */
-    private $key;
+    private readonly string $key;
 
     /**
      * @param string $path the file
      * @param string $secret the bundle's encryption key (or any secret of the installation that does not change)
      */
-    public function __construct(string $path, string $secret)
-    {
-        $this->path = $path;
+    public function __construct(
+        private readonly string $path,
+        string $secret,
+    ) {
         $this->key = sodium_crypto_generichash('league-oauth2-server-openid-keys|' . $secret, '', \SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
     }
 

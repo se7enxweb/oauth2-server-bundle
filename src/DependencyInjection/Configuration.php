@@ -355,7 +355,7 @@ final class Configuration implements ConfigurationInterface
                 ->end()
             ->end()
             ->validate()
-                ->ifTrue(static function (array $v): bool { return $v['enabled'] && (null === $v['issuer'] || '' === $v['issuer']); })
+                ->ifTrue(static fn (array $v): bool => $v['enabled'] && (null === $v['issuer'] || '' === $v['issuer']))
                 ->thenInvalid('league_oauth2_server.openid_connect.issuer is required when OpenID Connect is enabled')
             ->end()
         ;

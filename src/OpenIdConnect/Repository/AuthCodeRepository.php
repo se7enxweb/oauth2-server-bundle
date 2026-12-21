@@ -22,32 +22,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class AuthCodeRepository implements AuthCodeRepositoryInterface
 {
-    /** @var AuthCodeRepositoryInterface */
-    private $inner;
-
-    /** @var GrantStore */
-    private $store;
-
-    /** @var GrantContext */
-    private $context;
-
-    /** @var RequestStack */
-    private $requestStack;
-
-    /** @var TokenStorageInterface */
-    private $tokenStorage;
-
-    /** @var ClaimsProviderInterface */
-    private $claimsProvider;
-
-    public function __construct(AuthCodeRepositoryInterface $inner, GrantStore $store, GrantContext $context, RequestStack $requestStack, TokenStorageInterface $tokenStorage, ClaimsProviderInterface $claimsProvider)
-    {
-        $this->inner = $inner;
-        $this->store = $store;
-        $this->context = $context;
-        $this->requestStack = $requestStack;
-        $this->tokenStorage = $tokenStorage;
-        $this->claimsProvider = $claimsProvider;
+    public function __construct(
+        private readonly AuthCodeRepositoryInterface $inner,
+        private readonly GrantStore $store,
+        private readonly GrantContext $context,
+        private readonly RequestStack $requestStack,
+        private readonly TokenStorageInterface $tokenStorage,
+        private readonly ClaimsProviderInterface $claimsProvider,
+    ) {
     }
 
     public function getNewAuthCode(): AuthCodeEntityInterface

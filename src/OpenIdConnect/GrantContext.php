@@ -16,7 +16,7 @@ use Symfony\Contracts\Service\ResetInterface;
 final class GrantContext implements ResetInterface
 {
     /** @var array<string, mixed>|null */
-    private $data;
+    private ?array $data = null;
 
     /**
      * @param array<string, mixed>|null $data

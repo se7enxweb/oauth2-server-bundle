@@ -28,20 +28,11 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class AuthorizationPromptListener
 {
-    /** @var ClientManagerInterface */
-    private $clientManager;
-
-    /** @var TokenStorageInterface|null */
-    private $tokenStorage;
-
-    /** @var string */
-    private $route;
-
-    public function __construct(ClientManagerInterface $clientManager, ?TokenStorageInterface $tokenStorage = null, string $route = 'oauth2_authorize')
-    {
-        $this->clientManager = $clientManager;
-        $this->tokenStorage = $tokenStorage;
-        $this->route = $route;
+    public function __construct(
+        private readonly ClientManagerInterface $clientManager,
+        private readonly ?TokenStorageInterface $tokenStorage = null,
+        private readonly string $route = 'oauth2_authorize',
+    ) {
     }
 
     public function __invoke(RequestEvent $event): void

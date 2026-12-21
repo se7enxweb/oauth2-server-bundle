@@ -21,20 +21,11 @@ use Psr\Http\Message\ResponseInterface;
  */
 class IdTokenResponse extends BearerTokenResponse
 {
-    /** @var IdTokenIssuer */
-    private $issuer;
-
-    /** @var GrantContext */
-    private $context;
-
-    /** @var GrantStore */
-    private $store;
-
-    public function __construct(IdTokenIssuer $issuer, GrantContext $context, GrantStore $store)
-    {
-        $this->issuer = $issuer;
-        $this->context = $context;
-        $this->store = $store;
+    public function __construct(
+        private readonly IdTokenIssuer $issuer,
+        private readonly GrantContext $context,
+        private readonly GrantStore $store,
+    ) {
     }
 
     public function generateHttpResponse(ResponseInterface $response): ResponseInterface

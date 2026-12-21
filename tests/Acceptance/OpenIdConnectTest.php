@@ -145,7 +145,7 @@ final class OpenIdConnectTest extends AbstractAcceptanceTest
         $this->assertSame(self::CLIENT, $claims['aud']);
         $this->assertSame('n-0S6_WzA2Mj', $claims['nonce']);
         $this->assertSame(OpenIdConnect::accessTokenHash($token['access_token']), $claims['at_hash']);
-        $this->assertSame(64, \strlen($claims['sub']));
+        $this->assertSame(64, \strlen((string) $claims['sub']));
         $this->assertSame(FixtureFactory::FIXTURE_USER, $claims['preferred_username']);
 
         $this->client->request('GET', '/userinfo', [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $token['access_token']]);
