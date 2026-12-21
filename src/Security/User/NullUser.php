@@ -55,6 +55,5 @@ final class NullUser implements UserInterface
      */
     public function eraseCredentials(): void
     {
-        return;
     }
 }
