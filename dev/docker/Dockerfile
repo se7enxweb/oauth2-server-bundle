@@ -1,4 +1,4 @@
-ARG PHP_VERSION=8.1
+ARG PHP_VERSION=8.2
 
 FROM php:${PHP_VERSION}-cli-alpine
 LABEL maintainer="Petar Obradović <petar.obradovic@trikoder.net>"
@@ -56,12 +56,17 @@ RUN su-exec app composer global config --no-interaction allow-plugins.bamarni/co
     && su-exec app composer global require --dev bamarni/composer-bin-plugin
 
 # PHP-CS-Fixer
-RUN su-exec app composer global bin php-cs-fixer require --dev friendsofphp/php-cs-fixer \
+# PHP-CS-Fixer 3.75: the rules the code of this line is written to (newer versions rewrite the original files)
+RUN su-exec app composer global bin php-cs-fixer require --dev friendsofphp/php-cs-fixer:~3.75.0 \
     && ln -s /home/app/.composer/vendor/bin/php-cs-fixer /app/bin/php-cs-fixer
 
 # Psalm
-RUN su-exec app composer global bin psalm require --dev vimeo/psalm psalm/plugin-symfony \
-    && ln -s /home/app/.composer/vendor/bin/psalm /app/bin/psalm
+# Psalm 5: the version the baseline and the annotations of this line are written for; it runs on PHP 8.2 and 8.3
+# (the static analysis job), so it is left out of the images of newer PHP versions
+RUN if php -r 'exit(PHP_VERSION_ID < 80400 ? 0 : 1);'; then \
+        su-exec app composer global bin psalm require --dev vimeo/psalm:^5.26 psalm/plugin-symfony:^5.2 \
+        && ln -s /home/app/.composer/vendor/bin/psalm /app/bin/psalm; \
+    fi
 
 # Enable parallel package installation for Composer
 RUN su-exec app composer global require symfony/flex

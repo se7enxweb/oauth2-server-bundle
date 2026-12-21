@@ -32,6 +32,8 @@ final class GenerateKeyPairCommand extends Command
     ];
 
     /**
+     * @var string|null
+     *
      * @deprecated
      */
     protected static $defaultName = 'league:oauth2-server:generate-keypair';
