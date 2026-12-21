@@ -41,7 +41,8 @@ final class AuthorizationServerMetadataEndpointTest extends AbstractAcceptanceTe
         );
         $this->assertSame(['S256'], $metadata['code_challenge_methods_supported']);
         $this->assertSame(['client_secret_basic', 'client_secret_post', 'none'], $metadata['token_endpoint_auth_methods_supported']);
-        $this->assertSame([FixtureFactory::FIXTURE_SCOPE_FIRST, FixtureFactory::FIXTURE_SCOPE_SECOND], $metadata['scopes_supported']);
+        // the test kernel enables OpenID Connect, which adds its scopes
+        $this->assertSame([FixtureFactory::FIXTURE_SCOPE_FIRST, FixtureFactory::FIXTURE_SCOPE_SECOND, 'openid', 'profile', 'email'], $metadata['scopes_supported']);
     }
 
     public function testAListenerCanChangeTheDocument(): void
