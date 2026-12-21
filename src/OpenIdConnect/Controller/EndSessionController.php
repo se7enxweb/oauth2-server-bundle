@@ -27,28 +27,16 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class EndSessionController
+final readonly class EndSessionController
 {
     private const NONCE_SESSION_KEY = '_league_oauth2_server.oidc_logout_nonce';
 
-    /** @var IdTokenIssuer */
-    private $issuer;
-
-    /** @var ClientManagerInterface */
-    private $clientManager;
-
-    /** @var TokenStorageInterface */
-    private $tokenStorage;
-
-    /** @var ClaimsProviderInterface */
-    private $claimsProvider;
-
-    public function __construct(IdTokenIssuer $issuer, ClientManagerInterface $clientManager, TokenStorageInterface $tokenStorage, ClaimsProviderInterface $claimsProvider)
-    {
-        $this->issuer = $issuer;
-        $this->clientManager = $clientManager;
-        $this->tokenStorage = $tokenStorage;
-        $this->claimsProvider = $claimsProvider;
+    public function __construct(
+        private IdTokenIssuer $issuer,
+        private ClientManagerInterface $clientManager,
+        private TokenStorageInterface $tokenStorage,
+        private ClaimsProviderInterface $claimsProvider,
+    ) {
     }
 
     public function indexAction(Request $request): Response
@@ -118,7 +106,7 @@ final class EndSessionController
                 return self::confirmation($request, array_filter([
                     'id_token_hint' => $hint, 'client_id' => null === $hint ? $clientId : null,
                     'post_logout_redirect_uri' => $redirectUri, 'state' => $state, '_nonce' => $nonce,
-                ], static function ($value): bool { return null !== $value; }));
+                ], static fn (?string $value): bool => null !== $value));
             }
         }
 

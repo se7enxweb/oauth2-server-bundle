@@ -15,22 +15,13 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class RefreshTokenRepository implements RefreshTokenRepositoryInterface
+final readonly class RefreshTokenRepository implements RefreshTokenRepositoryInterface
 {
-    /** @var RefreshTokenRepositoryInterface */
-    private $inner;
-
-    /** @var GrantStore */
-    private $store;
-
-    /** @var GrantContext */
-    private $context;
-
-    public function __construct(RefreshTokenRepositoryInterface $inner, GrantStore $store, GrantContext $context)
-    {
-        $this->inner = $inner;
-        $this->store = $store;
-        $this->context = $context;
+    public function __construct(
+        private RefreshTokenRepositoryInterface $inner,
+        private GrantStore $store,
+        private GrantContext $context,
+    ) {
     }
 
     public function getNewRefreshToken(): ?RefreshTokenEntityInterface

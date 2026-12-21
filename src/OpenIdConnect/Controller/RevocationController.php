@@ -24,38 +24,17 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class RevocationController
+final readonly class RevocationController
 {
-    /** @var ClientManagerInterface */
-    private $clientManager;
-
-    /** @var AccessTokenManagerInterface */
-    private $accessTokenManager;
-
-    /** @var RefreshTokenManagerInterface */
-    private $refreshTokenManager;
-
-    /** @var ResourceServer */
-    private $resourceServer;
-
-    /** @var HttpMessageFactoryInterface */
-    private $httpMessageFactory;
-
-    /** @var RefreshTokenDecrypter */
-    private $decrypter;
-
-    /** @var ClientRepositoryInterface */
-    private $clientRepository;
-
-    public function __construct(ClientManagerInterface $clientManager, AccessTokenManagerInterface $accessTokenManager, RefreshTokenManagerInterface $refreshTokenManager, ResourceServer $resourceServer, HttpMessageFactoryInterface $httpMessageFactory, RefreshTokenDecrypter $decrypter, ClientRepositoryInterface $clientRepository)
-    {
-        $this->clientRepository = $clientRepository;
-        $this->clientManager = $clientManager;
-        $this->accessTokenManager = $accessTokenManager;
-        $this->refreshTokenManager = $refreshTokenManager;
-        $this->resourceServer = $resourceServer;
-        $this->httpMessageFactory = $httpMessageFactory;
-        $this->decrypter = $decrypter;
+    public function __construct(
+        private ClientManagerInterface $clientManager,
+        private AccessTokenManagerInterface $accessTokenManager,
+        private RefreshTokenManagerInterface $refreshTokenManager,
+        private ResourceServer $resourceServer,
+        private HttpMessageFactoryInterface $httpMessageFactory,
+        private RefreshTokenDecrypter $decrypter,
+        private ClientRepositoryInterface $clientRepository,
+    ) {
     }
 
     public function indexAction(Request $request): Response
@@ -102,7 +81,7 @@ final class RevocationController
                 if (hash_equals((string) $validated->getAttribute('oauth_client_id'), $client->getIdentifier())) {
                     $this->revokeAccessToken((string) $validated->getAttribute('oauth_access_token_id'));
                 }
-            } catch (OAuthServerException $e) {
+            } catch (OAuthServerException) {
                 // unknown, expired or already revoked: nothing to do (RFC 7009, section 2.2)
             }
         }

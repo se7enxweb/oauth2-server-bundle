@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
  * prefix: the issuer is the address of that prefix, so the discovery document is at
  * {issuer}/.well-known/openid-configuration.
  */
-return static function (RoutingConfigurator $routes) {
+return static function (RoutingConfigurator $routes): void {
     $routes
         ->add('oauth2_openid_configuration', '/.well-known/openid-configuration')
         ->controller(['league.oauth2_server.openid_connect.controller.discovery', 'configurationAction'])

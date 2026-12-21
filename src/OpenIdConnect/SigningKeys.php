@@ -27,10 +27,10 @@ final class SigningKeys
     /** @var callable(string): bool */
     private $write;
 
-    private int $grace;
+    private readonly int $grace;
 
     /** days after which the active key is rotated when it is used, 0 = only by command */
-    private int $rotationDays;
+    private readonly int $rotationDays;
 
     /**
      * @param callable(): (string|null) $read the stored key set (KeyStoreInterface::read)
@@ -50,7 +50,7 @@ final class SigningKeys
      */
     public static function fromStore(KeyStoreInterface $store, int $grace = self::DEFAULT_GRACE, int $rotationDays = 0): self
     {
-        return new self([$store, 'read'], [$store, 'write'], $grace, $rotationDays);
+        return new self($store->read(...), $store->write(...), $grace, $rotationDays);
     }
 
     /**

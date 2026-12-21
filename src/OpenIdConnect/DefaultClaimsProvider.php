@@ -15,18 +15,12 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class DefaultClaimsProvider implements ClaimsProviderInterface
+final readonly class DefaultClaimsProvider implements ClaimsProviderInterface
 {
-    /** @var string */
-    private $secret;
-
-    /** @var bool */
-    private $emailVerified;
-
-    public function __construct(string $secret, bool $emailVerified = false)
-    {
-        $this->secret = $secret;
-        $this->emailVerified = $emailVerified;
+    public function __construct(
+        private string $secret,
+        private bool $emailVerified = false,
+    ) {
     }
 
     /**
@@ -69,7 +63,7 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
                         $claims[$claim] = trim((string) $value->text);
                     }
                 }
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 // a user whose content cannot be read keeps the claims above
             }
 

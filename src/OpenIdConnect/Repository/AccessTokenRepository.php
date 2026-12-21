@@ -15,22 +15,13 @@ use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class AccessTokenRepository implements AccessTokenRepositoryInterface
+final readonly class AccessTokenRepository implements AccessTokenRepositoryInterface
 {
-    /** @var AccessTokenRepositoryInterface */
-    private $inner;
-
-    /** @var GrantStore */
-    private $store;
-
-    /** @var GrantContext */
-    private $context;
-
-    public function __construct(AccessTokenRepositoryInterface $inner, GrantStore $store, GrantContext $context)
-    {
-        $this->inner = $inner;
-        $this->store = $store;
-        $this->context = $context;
+    public function __construct(
+        private AccessTokenRepositoryInterface $inner,
+        private GrantStore $store,
+        private GrantContext $context,
+    ) {
     }
 
     public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, ?string $userIdentifier = null): AccessTokenEntityInterface

@@ -13,18 +13,15 @@ use Psr\Cache\CacheItemPoolInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class GrantStore
+final readonly class GrantStore
 {
     public const CODE = 'code';
     public const ACCESS_TOKEN = 'access';
     public const REFRESH_TOKEN = 'refresh';
 
-    /** @var CacheItemPoolInterface */
-    private $pool;
-
-    public function __construct(CacheItemPoolInterface $pool)
-    {
-        $this->pool = $pool;
+    public function __construct(
+        private CacheItemPoolInterface $pool,
+    ) {
     }
 
     /**

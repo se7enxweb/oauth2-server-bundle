@@ -53,6 +53,9 @@ final class KeyStoreAndClaimsTest extends TestCase
     {
         $info = (object) ['remoteId' => 'faaeb9be3bd98ed09f606fc16d144eca', 'name' => 'Ann Example', 'modificationDate' => new \DateTimeImmutable('@1700000000')];
         $apiUser = new class($info) {
+            /**
+             * @var object
+             */
             public $contentInfo;
             public $login = 'ann';
             public $email = 'ann@example.com';
@@ -68,11 +71,9 @@ final class KeyStoreAndClaimsTest extends TestCase
             }
         };
         $user = new class($apiUser) implements UserInterface {
-            private $apiUser;
-
-            public function __construct(object $apiUser)
-            {
-                $this->apiUser = $apiUser;
+            public function __construct(
+                private readonly object $apiUser,
+            ) {
             }
 
             public function getAPIUser(): object

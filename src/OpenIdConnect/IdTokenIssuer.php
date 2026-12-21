@@ -9,26 +9,17 @@ namespace League\Bundle\OAuth2ServerBundle\OpenIdConnect;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class IdTokenIssuer
+final readonly class IdTokenIssuer
 {
-    /** @var string */
-    private $issuer;
+    private string $issuer;
 
-    /** @var string */
-    private $algorithm;
-
-    /** @var int */
-    private $ttl;
-
-    /** @var SigningKeys */
-    private $keys;
-
-    public function __construct(string $issuer, string $algorithm, int $ttl, SigningKeys $keys)
-    {
+    public function __construct(
+        string $issuer,
+        private string $algorithm,
+        private int $ttl,
+        private SigningKeys $keys,
+    ) {
         $this->issuer = rtrim($issuer, '/');
-        $this->algorithm = $algorithm;
-        $this->ttl = $ttl;
-        $this->keys = $keys;
     }
 
     public function getIssuer(): string
@@ -52,7 +43,7 @@ final class IdTokenIssuer
      */
     public function issue(string $clientId, array $userClaims, array $scopes, ?int $authTime, ?string $nonce, ?string $accessToken, ?int $now = null): string
     {
-        $now = $now ?? time();
+        $now ??= time();
         $key = $this->keys->signingKey($this->algorithm, $now);
         $claims = OpenIdConnect::idTokenClaims($this->issuer, $clientId, OpenIdConnect::userClaims($userClaims, $scopes), $now, $this->ttl, $authTime, $nonce, $accessToken);
 

@@ -23,7 +23,7 @@ final class RefreshTokenDecrypter
     {
         try {
             $data = Jwt::object(json_decode($this->decrypt($token), true));
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return null;
         }
 

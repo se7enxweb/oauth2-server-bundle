@@ -16,40 +16,30 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class DiscoveryController
+final readonly class DiscoveryController
 {
-    /** @var IdTokenIssuer */
-    private $issuer;
-
-    /** @var UrlGeneratorInterface */
-    private $urlGenerator;
-
     /** @var string[] */
-    private $scopes;
-
-    /** @var string[] */
-    private $grantTypes;
+    private array $scopes;
 
     /**
      * @param string[] $scopes the available scopes
      * @param string[] $grantTypes the enabled grant types
      */
-    public function __construct(IdTokenIssuer $issuer, UrlGeneratorInterface $urlGenerator, array $scopes, array $grantTypes)
-    {
-        $this->issuer = $issuer;
-        $this->urlGenerator = $urlGenerator;
+    public function __construct(
+        private IdTokenIssuer $issuer,
+        private UrlGeneratorInterface $urlGenerator,
+        array $scopes,
+        private array $grantTypes,
+    ) {
         $this->scopes = array_values(array_unique(array_merge(OpenIdConnect::supportedScopes(), $scopes)));
-        $this->grantTypes = $grantTypes;
     }
 
     public function configurationAction(): JsonResponse
     {
         $issuer = $this->issuer->getIssuer();
         $parts = parse_url($issuer);
-        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . (string) $parts['port'] : '');
-        $url = function (string $route) use ($origin): string {
-            return $origin . $this->urlGenerator->generate($route, [], UrlGeneratorInterface::ABSOLUTE_PATH);
-        };
+        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $url = (fn (string $route): string => $origin . $this->urlGenerator->generate($route, [], UrlGeneratorInterface::ABSOLUTE_PATH));
         $response = new JsonResponse([
             'issuer' => $issuer,
             'authorization_endpoint' => $url('oauth2_authorize'),
@@ -85,7 +75,7 @@ final class DiscoveryController
         $keys = $this->issuer->getKeys();
         try {
             $keys->signingKey($this->issuer->getAlgorithm());
-        } catch (\RuntimeException $e) {
+        } catch (\RuntimeException) {
             return new JsonResponse(['error' => 'server_error'], 500, ['Cache-Control' => 'no-store']);
         }
         $response = new JsonResponse($keys->jwks());

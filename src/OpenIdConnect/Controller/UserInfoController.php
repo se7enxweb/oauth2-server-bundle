@@ -21,22 +21,13 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @author 7x <partners@se7enx.com>
  */
-final class UserInfoController
+final readonly class UserInfoController
 {
-    /** @var ResourceServer */
-    private $resourceServer;
-
-    /** @var HttpMessageFactoryInterface */
-    private $httpMessageFactory;
-
-    /** @var GrantStore */
-    private $store;
-
-    public function __construct(ResourceServer $resourceServer, HttpMessageFactoryInterface $httpMessageFactory, GrantStore $store)
-    {
-        $this->resourceServer = $resourceServer;
-        $this->httpMessageFactory = $httpMessageFactory;
-        $this->store = $store;
+    public function __construct(
+        private ResourceServer $resourceServer,
+        private HttpMessageFactoryInterface $httpMessageFactory,
+        private GrantStore $store,
+    ) {
     }
 
     public function indexAction(Request $request): Response
@@ -53,7 +44,7 @@ final class UserInfoController
         }
         try {
             $validated = $this->resourceServer->validateAuthenticatedRequest($this->httpMessageFactory->createRequest($request));
-        } catch (OAuthServerException $e) {
+        } catch (OAuthServerException) {
             return self::bearerError('invalid_token', 'The access token is unknown, revoked or expired.');
         }
         $scopes = OpenIdConnect::strings($validated->getAttribute('oauth_scopes', []));
