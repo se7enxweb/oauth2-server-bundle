@@ -53,9 +53,11 @@ use Symfony\Component\DependencyInjection\Reference;
 final class LeagueOAuth2ServerExtension extends Extension implements PrependExtensionInterface, CompilerPassInterface
 {
     /**
+     * @return void
+     *
      * @throws \Exception
      */
-    public function load(array $configs, ContainerBuilder $container): void
+    public function load(array $configs, ContainerBuilder $container)
     {
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.php');
@@ -97,7 +99,10 @@ final class LeagueOAuth2ServerExtension extends Extension implements PrependExte
         return 'league_oauth2_server';
     }
 
-    public function prepend(ContainerBuilder $container): void
+    /**
+     * @return void
+     */
+    public function prepend(ContainerBuilder $container)
     {
         $container->prependExtensionConfig('doctrine', [
             'dbal' => [
@@ -111,7 +116,10 @@ final class LeagueOAuth2ServerExtension extends Extension implements PrependExte
         ]);
     }
 
-    public function process(ContainerBuilder $container): void
+    /**
+     * @return void
+     */
+    public function process(ContainerBuilder $container)
     {
         $this->assertRequiredBundlesAreEnabled($container);
     }

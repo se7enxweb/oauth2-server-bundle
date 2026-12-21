@@ -36,7 +36,7 @@ jobs:
 
             - name: "require Symfony 5.4 of Exponential Platform 4.6 (se7enxweb/synergy)"
               if: ${{ matrix.symfony == '5.4' }}
-              run: "dev/bin/php composer require --ansi --no-install se7enxweb/synergy:~5.4.61"
+              run: "dev/bin/php composer require --ansi --no-install se7enxweb/synergy:~5.4.61 se7enxweb/psr-http-message-bridge:^2.3.2"
 
             - name: "require specific Doctrine ORM version"
               run: "dev/bin/php composer require --ansi ${{ matrix.composer-flags }} --no-install doctrine/orm:${{ matrix.doctrine-orm }}"

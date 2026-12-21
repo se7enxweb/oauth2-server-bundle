@@ -22,7 +22,7 @@ final class DoctrineClientManagerTest extends AbstractAcceptanceTest
 {
     public function testSimpleDelete(): void
     {
-        /** @var EntityManagerInterface $em */
+        /** @var $em EntityManagerInterface */
         $em = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $doctrineClientManager = new DoctrineClientManager($em, self::getContainer()->get(EventDispatcherInterface::class), Client::class);
 
@@ -41,7 +41,7 @@ final class DoctrineClientManagerTest extends AbstractAcceptanceTest
 
     public function testClientDeleteCascadesToAccessTokens(): void
     {
-        /** @var EntityManagerInterface $em */
+        /** @var $em EntityManagerInterface */
         $em = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $doctrineClientManager = new DoctrineClientManager($em, self::getContainer()->get(EventDispatcherInterface::class), Client::class);
 
@@ -74,7 +74,7 @@ final class DoctrineClientManagerTest extends AbstractAcceptanceTest
 
     public function testSaveClientWithoutScopeAddDefaultScopes(): void
     {
-        /** @var EntityManagerInterface $em */
+        /** @var $em EntityManagerInterface */
         $em = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $doctrineClientManager = new DoctrineClientManager($em, self::getContainer()->get(EventDispatcherInterface::class), Client::class);
 
@@ -88,7 +88,7 @@ final class DoctrineClientManagerTest extends AbstractAcceptanceTest
 
     public function testClientDeleteCascadesToAccessTokensAndRefreshTokens(): void
     {
-        /** @var EntityManagerInterface $em */
+        /** @var $em EntityManagerInterface */
         $em = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $doctrineClientManager = new DoctrineClientManager($em, self::getContainer()->get(EventDispatcherInterface::class), Client::class);
 
@@ -122,7 +122,7 @@ final class DoctrineClientManagerTest extends AbstractAcceptanceTest
                 ->find($accessToken->getIdentifier())
         );
 
-        /** @var RefreshToken $refreshToken */
+        /** @var $refreshToken RefreshToken */
         $refreshToken = $em
             ->getRepository(RefreshToken::class)
             ->find($refreshToken->getIdentifier())
