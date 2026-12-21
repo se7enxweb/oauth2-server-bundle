@@ -67,6 +67,20 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-q25n-5mw6-kn7b": "CVE-2026-149647 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line",
+                "PKSA-ybnc-wbff-gtp5": "CVE-2026-149648 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line"
+            }
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-q25n-5mw6-kn7b": "CVE-2026-149647 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line",
+                    "PKSA-ybnc-wbff-gtp5": "CVE-2026-149648 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line"
+                }
+            }
+        },
         "sort-packages": true
     },
     "extra": {
