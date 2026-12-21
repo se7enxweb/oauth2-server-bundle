@@ -14,7 +14,8 @@ jobs:
         strategy:
             fail-fast: false
             # Symfony 5.4 of Exponential Platform 4.6 is the maintained se7enxweb/synergy 5.4 with
-            # se7enxweb/psr-http-message-bridge 2.3.3 (which Composer installs with insecure packages blocked);
+            # se7enxweb/psr-http-message-bridge 2.3.4 (it replaces symfony/psr-http-message-bridge; the two advisories it fixes are
+            # ignored with fork evidence in composer.json, config.policy and config.audit);
             # 6.4 and 7.4 are the supported Symfony lines. PHP 8.2 is the lowest: league/oauth2-server 9 needs lcobucci/jwt 5.6.2+.
             matrix:
                 php: ['8.2', '8.3', '8.4']
@@ -41,7 +42,7 @@ jobs:
 
             - name: "require Symfony 5.4 of Exponential Platform 4.6 (se7enxweb/synergy)"
               if: ${{ matrix.symfony == '5.4' }}
-              run: "dev/bin/php composer require --ansi --no-install se7enxweb/synergy:~5.4.61 se7enxweb/psr-http-message-bridge:^2.3.3"
+              run: "dev/bin/php composer require --ansi --no-install se7enxweb/synergy:~5.4.61 se7enxweb/psr-http-message-bridge:^2.3.4"
 
             - name: "require specific Doctrine ORM version"
               run: "dev/bin/php composer require --ansi ${{ matrix.composer-flags }} --no-install doctrine/orm:${{ matrix.doctrine-orm }}"

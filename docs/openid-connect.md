@@ -16,6 +16,39 @@ verifies it against the **JWKS** document, reads the user's claims at **userinfo
 | Client authentication | `client_secret_basic`, `client_secret_post`, `none` (public clients) |
 | Errors | the token end point answers the JSON of RFC 6749, section 5.2; userinfo the Bearer errors of RFC 6750 |
 
+## Installation on Exponential Platform 4.6 (Symfony 5.4)
+
+The bundle needs PHP 8.2 or later (league/oauth2-server 9 needs lcobucci/jwt 5.6.2 or later). On the 4.6 line:
+
+- The PSR-7 bridge of the Symfony 5.4 line is se7enxweb/psr-http-message-bridge 2.3.4 or later. It carries the fixes
+  of CVE-2026-149647 and CVE-2026-149648 (since 2.3.2) and replaces symfony/psr-http-message-bridge, so the advisories
+  of that package keep matching it. Composer blocks packages with security advisories by default: record the fork
+  evidence for exactly these two advisories in the project's `composer.json`, as for the other fixed forks of the
+  platform (2.3.3 is not to be used: it hid the advisories of the original package).
+
+  ```json
+  "config": {
+      "policy": {"advisories": {"ignore-id": {
+          "PKSA-q25n-5mw6-kn7b": "CVE-2026-149647 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line",
+          "PKSA-ybnc-wbff-gtp5": "CVE-2026-149648 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line"
+      }}},
+      "audit": {"ignore": {
+          "PKSA-q25n-5mw6-kn7b": "CVE-2026-149647 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line",
+          "PKSA-ybnc-wbff-gtp5": "CVE-2026-149648 on symfony/psr-http-message-bridge: Fixed in se7enxweb/psr-http-message-bridge 2.3.2, which backports the upstream fix of Symfony 6.4.53 to the 2.3 line"
+      }}
+  }
+  ```
+
+  Add the entries to the lists the project already has (`config.policy.advisories.ignore-id` and `config.audit.ignore`).
+
+- Drop the `se7enxweb/jwt` 4.3.1 pin of the 4.6 skeleton (it is there for PHP 7.4 to 8.1), then require the bundle and
+  the bridge:
+
+  ```bash
+  composer remove --no-update se7enxweb/jwt
+  composer require se7enxweb/oauth2-server-bundle:^4.6.0.2 se7enxweb/psr-http-message-bridge:^2.3.4
+  ```
+
 ## Configuration
 
 ```yaml
