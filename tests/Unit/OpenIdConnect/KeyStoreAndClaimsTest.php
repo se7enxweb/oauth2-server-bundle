@@ -49,6 +49,46 @@ final class KeyStoreAndClaimsTest extends TestCase
         $this->assertTrue($claims['email_verified']);
     }
 
+    /**
+     * Symfony 5.4 (Exponential Platform 4.6): a user without getUserIdentifier(), as the platform's security user is.
+     *
+     * @psalm-suppress MissingConstructor
+     */
+    public function testDefaultClaimsOfASymfony54UserWithoutGetUserIdentifier(): void
+    {
+        if ((new \ReflectionClass(UserInterface::class))->hasMethod('getUserIdentifier')) {
+            $this->markTestSkipped('UserInterface requires getUserIdentifier() from Symfony 6 on');
+        }
+        $user = new class implements UserInterface {
+            public function getRoles(): array
+            {
+                return ['ROLE_USER'];
+            }
+
+            public function getPassword(): ?string
+            {
+                return null;
+            }
+
+            public function getSalt(): ?string
+            {
+                return null;
+            }
+
+            public function eraseCredentials(): void
+            {
+            }
+
+            public function getUsername(): string
+            {
+                return 'ann';
+            }
+        };
+        $claims = (new DefaultClaimsProvider('kernel secret'))->getClaims($user);
+        $this->assertSame('ann', $claims['preferred_username']);
+        $this->assertSame(hash_hmac('sha256', 'oidc-sub:ann', 'kernel secret'), $claims['sub']);
+    }
+
     public function testDefaultClaimsOfAnApiUser(): void
     {
         $info = (object) ['remoteId' => 'faaeb9be3bd98ed09f606fc16d144eca', 'name' => 'Ann Example', 'modificationDate' => new \DateTimeImmutable('@1700000000')];
