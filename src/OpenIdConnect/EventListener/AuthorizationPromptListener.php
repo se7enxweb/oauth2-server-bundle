@@ -50,8 +50,8 @@ final class AuthorizationPromptListener
         if (!$event->isMainRequest() || $request->attributes->get('_route') !== $this->route || !$request->isMethod('GET')) {
             return;
         }
-        $scope = $request->query->get('scope', '');
-        $scopes = \is_string($scope) ? preg_split('/[ ]+/', $scope, -1, \PREG_SPLIT_NO_EMPTY) : false;
+        $scope = OpenIdConnect::string($request->query->get('scope'));
+        $scopes = null !== $scope ? preg_split('/[ ]+/', $scope, -1, \PREG_SPLIT_NO_EMPTY) : false;
         $scopes = false === $scopes ? [] : $scopes;
         if (!OpenIdConnect::hasScope($scopes, OpenIdConnect::SCOPE_OPENID)) {
             return;
