@@ -119,7 +119,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                     ],
                     'authorization' => [
                         'provider' => 'in_memory',
-                        'pattern' => '^/authorize',
+                        'pattern' => '^/(authorize|logout)',
                         'http_basic' => true,
                         'stateless' => true,
                     ],
@@ -176,6 +176,12 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                     ],
                 ],
                 'persistence' => $this->persistenceConfig,
+                'openid_connect' => [
+                    'enabled' => true,
+                    'issuer' => 'https://example.com',
+                    'key_file' => '%kernel.cache_dir%/openid-keys.json',
+                    'email_verified' => true,
+                ],
             ]);
 
             $this->configureControllers($container);
