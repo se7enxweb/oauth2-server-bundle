@@ -46,7 +46,7 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException when it is too long or not text
      */
-    public static function nonce($nonce): ?string
+    public static function nonce(mixed $nonce): ?string
     {
         if (null === $nonce || '' === $nonce) {
             return null;
@@ -65,7 +65,7 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException for an unknown value, or none together with another one
      */
-    public static function prompt($prompt): array
+    public static function prompt(mixed $prompt): array
     {
         if (null === $prompt || '' === $prompt) {
             return [];
@@ -91,7 +91,7 @@ final class OpenIdConnect
      *
      * @throws \InvalidArgumentException
      */
-    public static function maxAge($maxAge): ?int
+    public static function maxAge(mixed $maxAge): ?int
     {
         if (null === $maxAge || '' === $maxAge) {
             return null;
