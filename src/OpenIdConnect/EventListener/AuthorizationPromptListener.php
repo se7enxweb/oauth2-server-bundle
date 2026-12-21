@@ -50,7 +50,9 @@ final class AuthorizationPromptListener
         if (!$event->isMainRequest() || $request->attributes->get('_route') !== $this->route || !$request->isMethod('GET')) {
             return;
         }
-        $scopes = preg_split('/[ ]+/', (string) $request->query->get('scope', ''), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        $scope = $request->query->get('scope', '');
+        $scopes = \is_string($scope) ? preg_split('/[ ]+/', $scope, -1, \PREG_SPLIT_NO_EMPTY) : false;
+        $scopes = false === $scopes ? [] : $scopes;
         if (!OpenIdConnect::hasScope($scopes, OpenIdConnect::SCOPE_OPENID)) {
             return;
         }
@@ -116,16 +118,17 @@ final class AuthorizationPromptListener
     /**
      * The session attributes of the security firewalls (_security_<context>).
      *
-     * @param array<string, mixed> $attributes
+     * @param array<array-key, mixed> $attributes
      *
-     * @return string[]
+     * @return list<string>
      */
     private static function securityKeys(array $attributes): array
     {
         $keys = [];
         foreach (array_keys($attributes) as $name) {
-            if (str_starts_with((string) $name, '_security_') && '_security_' !== $name) {
-                $keys[] = (string) $name;
+            $name = (string) $name;
+            if (str_starts_with($name, '_security_') && '_security_' !== $name) {
+                $keys[] = $name;
             }
         }
 

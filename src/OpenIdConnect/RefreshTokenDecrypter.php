@@ -22,11 +22,11 @@ final class RefreshTokenDecrypter
     public function payload(string $token): ?array
     {
         try {
-            $data = json_decode($this->decrypt($token), true);
+            $data = Jwt::object(json_decode($this->decrypt($token), true));
         } catch (\Throwable $e) {
             return null;
         }
 
-        return \is_array($data) && isset($data['refresh_token_id'], $data['client_id']) ? $data : null;
+        return null !== $data && isset($data['refresh_token_id'], $data['client_id']) ? $data : null;
     }
 }
