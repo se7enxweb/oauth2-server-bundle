@@ -12,6 +12,8 @@ namespace League\Bundle\OAuth2ServerBundle\OpenIdConnect;
  * league:oauth2-server:openid-keys --rotate, or key_rotation_days) makes a new one and retires the old one, which
  * stays in the JWKS document for the grace period so tokens signed before still verify; after that it is removed.
  *
+ * A key is array{kid: string, alg: string, created: int, retired: int, pem: string} (retired is 0 while it is active).
+ *
  * @author 7x <partners@se7enx.com>
  */
 final class SigningKeys
@@ -19,30 +21,28 @@ final class SigningKeys
     /** Default seconds a retired key stays published */
     public const DEFAULT_GRACE = 604800;
 
-    /** @var callable */
+    /** @var callable(): (string|null) */
     private $read;
 
-    /** @var callable */
+    /** @var callable(string): bool */
     private $write;
 
-    /** @var int */
-    private $grace;
+    private int $grace;
 
-    /** @var int days after which the active key is rotated when it is used, 0 = only by command */
-    private $rotationDays;
+    /** days after which the active key is rotated when it is used, 0 = only by command */
+    private int $rotationDays;
 
     /**
-     * @param callable $read () => string|null, the stored key set (KeyStoreInterface::read)
-     * @param callable $write (string $json) => bool (KeyStoreInterface::write)
+     * @param callable(): (string|null) $read the stored key set (KeyStoreInterface::read)
+     * @param callable(string): bool $write (KeyStoreInterface::write)
      * @param int $grace seconds a retired key stays published
-     * @param int $rotationDays
      */
-    public function __construct($read, $write, $grace = self::DEFAULT_GRACE, $rotationDays = 0)
+    public function __construct(callable $read, callable $write, int $grace = self::DEFAULT_GRACE, int $rotationDays = 0)
     {
         $this->read = $read;
         $this->write = $write;
-        $this->grace = max(0, (int) $grace);
-        $this->rotationDays = max(0, (int) $rotationDays);
+        $this->grace = max(0, $grace);
+        $this->rotationDays = max(0, $rotationDays);
     }
 
     /**
@@ -54,22 +54,26 @@ final class SigningKeys
     }
 
     /**
-     * The stored keys, oldest first: array( kid, alg, created, retired (0 while active), pem ).
+     * The stored keys, oldest first.
      *
-     * @return array[]
+     * @return list<array{kid: string, alg: string, created: int, retired: int, pem: string}>
      */
-    public function keys()
+    public function keys(): array
     {
-        $json = \call_user_func($this->read);
+        $json = ($this->read)();
         $set = \is_string($json) ? json_decode($json, true) : null;
         $keys = [];
         if (\is_array($set) && isset($set['keys']) && \is_array($set['keys'])) {
             foreach ($set['keys'] as $key) {
-                if (\is_array($key) && isset($key['kid'], $key['alg'], $key['pem']) && \in_array($key['alg'], Jwt::algorithms(), true)) {
-                    $keys[] = ['kid' => (string) $key['kid'], 'alg' => (string) $key['alg'],
-                        'created' => isset($key['created']) ? (int) $key['created'] : 0,
-                        'retired' => isset($key['retired']) ? (int) $key['retired'] : 0,
-                        'pem' => (string) $key['pem']];
+                if (\is_array($key) && isset($key['kid'], $key['alg'], $key['pem']) && \is_string($key['kid']) && \is_string($key['alg'])
+                    && \is_string($key['pem']) && \in_array($key['alg'], Jwt::algorithms(), true)) {
+                    $keys[] = [
+                        'kid' => $key['kid'],
+                        'alg' => $key['alg'],
+                        'created' => isset($key['created']) && \is_int($key['created']) ? $key['created'] : 0,
+                        'retired' => isset($key['retired']) && \is_int($key['retired']) ? $key['retired'] : 0,
+                        'pem' => $key['pem'],
+                    ];
                 }
             }
         }
@@ -78,18 +82,15 @@ final class SigningKeys
     }
 
     /**
-     * The active key of $alg, made when there is none (and rotated when KeyRotationDays is over).
+     * The active key of $alg, made when there is none (and rotated when key_rotation_days is over).
      *
-     * @param string $alg
-     * @param int|null $now
-     *
-     * @return array the key, as keys() lists it
+     * @return array{kid: string, alg: string, created: int, retired: int, pem: string}
      *
      * @throws \RuntimeException when no key can be made or stored
      */
-    public function signingKey($alg, $now = null)
+    public function signingKey(string $alg, ?int $now = null): array
     {
-        $now = null === $now ? time() : (int) $now;
+        $now ??= time();
         $active = $this->activeKey($this->keys(), $alg);
         if (null !== $active && (0 === $this->rotationDays || $active['created'] + $this->rotationDays * 86400 > $now)) {
             return $active;
@@ -108,16 +109,13 @@ final class SigningKeys
      * Makes a new key of $alg and retires the active one of the same algorithm; keys retired longer than the grace
      * period ago are removed.
      *
-     * @param string $alg
-     * @param int|null $now
-     *
-     * @return array the new key
+     * @return array{kid: string, alg: string, created: int, retired: int, pem: string}
      *
      * @throws \RuntimeException
      */
-    public function rotate($alg, $now = null)
+    public function rotate(string $alg, ?int $now = null): array
     {
-        $now = null === $now ? time() : (int) $now;
+        $now ??= time();
         $pem = Jwt::generatePrivateKey($alg);
         $jwk = Jwt::publicJwk($pem, $alg, '');
         if (null === $jwk) {
@@ -140,15 +138,11 @@ final class SigningKeys
     }
 
     /**
-     * Removes the keys whose grace period is over.
-     *
-     * @param int|null $now
-     *
-     * @return int the keys removed
+     * Removes the keys whose grace period is over; returns how many.
      */
-    public function purge($now = null)
+    public function purge(?int $now = null): int
     {
-        $now = null === $now ? time() : (int) $now;
+        $now ??= time();
         $keys = $this->keys();
         $kept = $this->withoutExpired($keys, $now);
         if (\count($kept) !== \count($keys)) {
@@ -161,13 +155,11 @@ final class SigningKeys
     /**
      * The JWKS document (RFC 7517, section 5): the public keys that are active or still in their grace period.
      *
-     * @param int|null $now
-     *
-     * @return array array( 'keys' => array( jwk, ... ) )
+     * @return array{keys: list<array<string, string>>}
      */
-    public function jwks($now = null)
+    public function jwks(?int $now = null): array
     {
-        $now = null === $now ? time() : (int) $now;
+        $now ??= time();
         $jwks = [];
         foreach ($this->withoutExpired($this->keys(), $now) as $key) {
             $jwk = Jwt::publicJwk($key['pem'], $key['alg'], $key['kid']);
@@ -179,13 +171,20 @@ final class SigningKeys
         return ['keys' => $jwks];
     }
 
-    /** @return int seconds a retired key stays published */
-    public function grace()
+    /**
+     * Seconds a retired key stays published.
+     */
+    public function grace(): int
     {
         return $this->grace;
     }
 
-    private function activeKey(array $keys, $alg)
+    /**
+     * @param list<array{kid: string, alg: string, created: int, retired: int, pem: string}> $keys
+     *
+     * @return array{kid: string, alg: string, created: int, retired: int, pem: string}|null
+     */
+    private function activeKey(array $keys, string $alg): ?array
     {
         $active = null;
         foreach ($keys as $key) {
@@ -197,7 +196,12 @@ final class SigningKeys
         return $active;
     }
 
-    private function withoutExpired(array $keys, $now)
+    /**
+     * @param list<array{kid: string, alg: string, created: int, retired: int, pem: string}> $keys
+     *
+     * @return list<array{kid: string, alg: string, created: int, retired: int, pem: string}>
+     */
+    private function withoutExpired(array $keys, int $now): array
     {
         $kept = [];
         foreach ($keys as $key) {
@@ -209,8 +213,11 @@ final class SigningKeys
         return $kept;
     }
 
-    private function store(array $keys)
+    /**
+     * @param list<array{kid: string, alg: string, created: int, retired: int, pem: string}> $keys
+     */
+    private function store(array $keys): bool
     {
-        return (bool) \call_user_func($this->write, Jwt::json(['version' => 1, 'keys' => array_values($keys)]));
+        return ($this->write)(Jwt::json(['version' => 1, 'keys' => $keys]));
     }
 }

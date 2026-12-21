@@ -31,7 +31,7 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
 
     public function getClaims(UserInterface $user): array
     {
-        $identifier = method_exists($user, 'getUserIdentifier') ? $user->getUserIdentifier() : $user->getUsername();
+        $identifier = $user->getUserIdentifier();
         $claims = [
             'sub' => hash_hmac('sha256', 'oidc-sub:' . $identifier, $this->secret),
             'preferred_username' => $identifier,
@@ -40,6 +40,9 @@ final class DefaultClaimsProvider implements ClaimsProviderInterface
         if (method_exists($user, 'getAPIUser')) {
             try {
                 $apiUser = $user->getAPIUser();
+                if (!\is_object($apiUser)) {
+                    return $claims;
+                }
                 $info = $apiUser->contentInfo ?? null;
                 if (null !== $info && !empty($info->remoteId)) {
                     $claims['sub'] = hash('sha256', 'oidc-sub:' . $info->remoteId);
