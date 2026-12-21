@@ -176,6 +176,7 @@ final class OpenIdConnectTest extends AbstractAcceptanceTest
         ]);
         $this->assertSame(400, $this->client->getResponse()->getStatusCode());
         $this->assertSame('invalid_grant', $this->json()['error']);
+        $this->assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
 
         $this->client->request('POST', '/revoke', ['token' => 'x', 'client_id' => self::CLIENT, 'client_secret' => 'wrong']);
         $this->assertSame(401, $this->client->getResponse()->getStatusCode());
