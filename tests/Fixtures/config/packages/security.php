@@ -17,7 +17,7 @@ return static function (ContainerConfigurator $container): void {
             ],
             'authorization' => [
                 'provider' => 'in_memory',
-                'pattern' => '^/authorize',
+                'pattern' => '^/(authorize|logout)',
                 'http_basic' => true,
                 'stateless' => true,
             ],

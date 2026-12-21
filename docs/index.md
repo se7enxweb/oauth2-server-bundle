@@ -9,6 +9,7 @@ For implementation into Symfony projects, please see [bundle documentation](basi
 * API endpoint for client authorization, device code and token issuing
 * Configurable client and token persistance (includes [Doctrine](https://www.doctrine-project.org/) support)
 * Integration with Symfony's [Security](https://symfony.com/doc/current/security.html) layer
+* [OpenID Connect 1.0](openid-connect.md): ID tokens, discovery, JWKS with key rotation, userinfo, end session, token revocation
 
 ## Requirements
 

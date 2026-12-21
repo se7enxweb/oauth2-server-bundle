@@ -21,9 +21,15 @@ class EncryptionKeyPass implements CompilerPassInterface
         $encryptionKey = $container->getParameter('league.oauth2_server.encryption_key');
         $encryptionKeyType = $container->resolveEnvPlaceholders($container->getParameter('league.oauth2_server.encryption_key.type'), true);
         $authorizationServer = $container->findDefinition(AuthorizationServer::class);
+        // OpenID Connect token revocation reads refresh tokens with the same key
+        $decrypter = $container->hasDefinition('league.oauth2_server.openid_connect.refresh_token_decrypter')
+            ? $container->getDefinition('league.oauth2_server.openid_connect.refresh_token_decrypter') : null;
 
         if ('plain' === $encryptionKeyType) {
             $authorizationServer->replaceArgument(4, $encryptionKey);
+            if (null !== $decrypter) {
+                $decrypter->addMethodCall('setEncryptionKey', [$encryptionKey]);
+            }
 
             return;
         }
@@ -40,6 +46,9 @@ class EncryptionKeyPass implements CompilerPassInterface
             $container->setDefinition('league.oauth2_server.defuse_key', $keyDefinition);
 
             $authorizationServer->replaceArgument(4, new Reference('league.oauth2_server.defuse_key'));
+            if (null !== $decrypter) {
+                $decrypter->addMethodCall('setEncryptionKey', [new Reference('league.oauth2_server.defuse_key')]);
+            }
 
             return;
         }

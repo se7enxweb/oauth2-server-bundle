@@ -25,6 +25,11 @@ use League\Bundle\OAuth2ServerBundle\Manager\InMemory\AccessTokenManager as InMe
 use League\Bundle\OAuth2ServerBundle\Manager\RefreshTokenManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Manager\ScopeManagerInterface;
 use League\Bundle\OAuth2ServerBundle\OAuth2Grants;
+use League\Bundle\OAuth2ServerBundle\OpenIdConnect\ClaimsProviderInterface;
+use League\Bundle\OAuth2ServerBundle\OpenIdConnect\Controller\DiscoveryController;
+use League\Bundle\OAuth2ServerBundle\OpenIdConnect\GrantStore;
+use League\Bundle\OAuth2ServerBundle\OpenIdConnect\IdTokenResponse;
+use League\Bundle\OAuth2ServerBundle\OpenIdConnect\KeyStoreInterface;
 use League\Bundle\OAuth2ServerBundle\Persistence\Mapping\Driver;
 use League\Bundle\OAuth2ServerBundle\Security\Authenticator\OAuth2Authenticator;
 use League\Bundle\OAuth2ServerBundle\Service\CredentialsRevoker\DoctrineCredentialsRevoker;
@@ -66,9 +71,15 @@ final class LeagueOAuth2ServerExtension extends Extension implements PrependExte
         $this->configureAccessTokenSaving($loader, $config['authorization_server']);
         $this->configurePersistence($loader, $container, $config);
         $this->configureAuthorizationServer($container, $config['authorization_server']);
-        $this->configureMetadata($loader, $container, $config['authorization_server'], $config['scopes']['available']);
         $this->configureResourceServer($container, $config['resource_server']);
+        if ($config['openid_connect']['enabled']) {
+            // the scopes of OpenID Connect are always available
+            $config['scopes']['available'] = array_values(array_unique(array_merge($config['scopes']['available'], ['openid', 'profile', 'email'])));
+        }
+        // the metadata document lists the scopes, those of OpenID Connect included
+        $this->configureMetadata($loader, $container, $config['authorization_server'], $config['scopes']['available']);
         $this->configureScopes($container, $config['scopes']);
+        $this->configureOpenIdConnect($loader, $container, $config);
 
         $container->findDefinition(OAuth2Authenticator::class)
             ->setArgument(3, $config['role_prefix']);
@@ -489,6 +500,48 @@ final class LeagueOAuth2ServerExtension extends Extension implements PrependExte
             $container
                 ->findDefinition(BearerTokenValidator::class)
                 ->replaceArgument(1, new Definition(\DateInterval::class, [$config['jwt_leeway']]));
+        }
+    }
+
+    private function configureOpenIdConnect(PhpFileLoader $loader, ContainerBuilder $container, array $config): void
+    {
+        $oidc = $config['openid_connect'];
+        $container->setParameter('league.oauth2_server.openid_connect.enabled', $oidc['enabled']);
+        if (!$oidc['enabled']) {
+            return;
+        }
+        $loader->load('openid_connect.php');
+        $container->setParameter('league.oauth2_server.openid_connect.issuer', rtrim((string) $oidc['issuer'], '/'));
+        $container->setParameter('league.oauth2_server.openid_connect.signing_algorithm', $oidc['signing_algorithm']);
+        $container->setParameter('league.oauth2_server.openid_connect.id_token_ttl', $oidc['id_token_ttl']);
+        $container->setParameter('league.oauth2_server.openid_connect.key_file', $oidc['key_file']);
+        $container->setParameter('league.oauth2_server.openid_connect.key_grace_period', $oidc['key_grace_period']);
+        $container->setParameter('league.oauth2_server.openid_connect.key_rotation_days', $oidc['key_rotation_days']);
+        $container->setParameter('league.oauth2_server.openid_connect.email_verified', $oidc['email_verified']);
+        if (null !== $oidc['key_store']) {
+            $container->setAlias(KeyStoreInterface::class, $oidc['key_store']);
+        }
+        if (null !== $oidc['claims_provider']) {
+            $container->setAlias(ClaimsProviderInterface::class, $oidc['claims_provider']);
+        }
+        $container->findDefinition(GrantStore::class)->replaceArgument(0, new Reference($oidc['grant_cache_pool']));
+
+        $grantTypes = [];
+        $server = $config['authorization_server'];
+        foreach (['enable_auth_code_grant' => 'authorization_code', 'enable_refresh_token_grant' => 'refresh_token',
+            'enable_client_credentials_grant' => 'client_credentials', 'enable_password_grant' => 'password',
+            'enable_implicit_grant' => 'implicit'] as $setting => $grantType) {
+            if (!empty($server[$setting])) {
+                $grantTypes[] = $grantType;
+            }
+        }
+        $container->findDefinition(DiscoveryController::class)
+            ->replaceArgument(2, $config['scopes']['available'])
+            ->replaceArgument(3, $grantTypes);
+
+        // the token response carries the ID token, unless the application set a response type of its own
+        if (!$server['response_type_class']) {
+            $container->findDefinition(AuthorizationServer::class)->replaceArgument(5, new Reference(IdTokenResponse::class));
         }
     }
 

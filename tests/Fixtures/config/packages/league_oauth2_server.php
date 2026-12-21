@@ -33,5 +33,14 @@ return static function (ContainerConfigurator $container): void {
                 'entity_manager' => 'default',
             ],
         ],
+        'client' => [
+            'allow_plaintext_secrets' => false,
+        ],
+        'openid_connect' => [
+            'enabled' => true,
+            'issuer' => 'https://example.com',
+            'key_file' => '%kernel.cache_dir%/openid-keys.json',
+            'email_verified' => true,
+        ],
     ]);
 };
