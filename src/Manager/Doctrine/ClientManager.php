@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace League\Bundle\OAuth2ServerBundle\Manager\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query\Expr\Orx;
 use Doctrine\ORM\QueryBuilder;
 use League\Bundle\OAuth2ServerBundle\Event\PreSaveClientEvent;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientFilter;
@@ -103,12 +104,13 @@ final class ClientManager implements ClientManagerInterface
         foreach ($values as $index => $value) {
             $key = (string) $index;
             $qb->andWhere(
-                $qb->expr()->orX(
+                // an Orx of the four conditions: Expr::orX() takes them as variadic arguments only since ORM 2.15
+                new Orx([
                     $qb->expr()->eq('c.' . $field, ':' . $field . $key),
                     $qb->expr()->like('c.' . $field, ':space_' . $field . $key),
                     $qb->expr()->like('c.' . $field, ':' . $field . '_space' . $key),
                     $qb->expr()->like('c.' . $field, ':space_' . $field . '_space' . $key),
-                )
+                ])
             )
                 ->setParameter($field . $key, (string) $value)
                 ->setParameter('space_' . $field . $key, '% ' . (string) $value)
