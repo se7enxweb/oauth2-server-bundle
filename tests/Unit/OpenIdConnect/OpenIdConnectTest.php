@@ -35,7 +35,7 @@ final class OpenIdConnectTest extends TestCase
     private function keys(int $grace = 600, int $rotationDays = 0): SigningKeys
     {
         return new SigningKeys(
-            fn () => $this->stored,
+            fn (): ?string => $this->stored,
             function ($json): bool {
                 $this->stored = $json;
                 ++$this->writes;
@@ -169,7 +169,7 @@ final class OpenIdConnectTest extends TestCase
 
     public function testAStoreThatCannotBeWrittenFails(): void
     {
-        $keys = new SigningKeys(static fn () => null, static fn ($json) => false);
+        $keys = new SigningKeys(static fn () => null, static fn ($json): bool => false);
         $this->expectException(\RuntimeException::class);
         $keys->signingKey(Jwt::RS256);
     }
