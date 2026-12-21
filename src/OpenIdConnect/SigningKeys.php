@@ -61,9 +61,9 @@ final class SigningKeys
     public function keys(): array
     {
         $json = ($this->read)();
-        $set = \is_string($json) ? json_decode($json, true) : null;
+        $set = \is_string($json) ? Jwt::object(json_decode($json, true)) : null;
         $keys = [];
-        if (\is_array($set) && isset($set['keys']) && \is_array($set['keys'])) {
+        if (null !== $set && isset($set['keys']) && \is_array($set['keys'])) {
             /** @var mixed $key */
             foreach ($set['keys'] as $key) {
                 if (\is_array($key) && isset($key['kid'], $key['alg'], $key['pem']) && \is_string($key['kid']) && \is_string($key['alg'])

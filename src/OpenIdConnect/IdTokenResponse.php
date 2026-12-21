@@ -57,14 +57,14 @@ class IdTokenResponse extends BearerTokenResponse
         if (null === $body || !\is_string($accessToken)) {
             return $response;
         }
-        $authTime = $data['auth_time'] ?? null;
-        $nonce = $data['nonce'] ?? null;
+        $authTime = OpenIdConnect::int($data['auth_time'] ?? null);
+        $nonce = OpenIdConnect::string($data['nonce'] ?? null);
         $body['id_token'] = $this->issuer->issue(
             $this->accessToken->getClient()->getIdentifier(),
             $claims,
             $scopes,
-            \is_int($authTime) ? $authTime : null,
-            'authorization_code' === ($data['grant'] ?? null) && \is_string($nonce) ? $nonce : null,
+            $authTime,
+            'authorization_code' === ($data['grant'] ?? null) ? $nonce : null,
             $accessToken
         );
         $body['scope'] = implode(' ', $scopes);

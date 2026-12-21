@@ -60,8 +60,8 @@ final class UserInfoController
         if (!OpenIdConnect::hasScope($scopes, OpenIdConnect::SCOPE_OPENID)) {
             return self::bearerError('insufficient_scope', 'The access token was not issued for the scope openid.');
         }
-        $tokenId = $validated->getAttribute('oauth_access_token_id');
-        $data = \is_string($tokenId) ? $this->store->get(GrantStore::ACCESS_TOKEN, $tokenId) : null;
+        $tokenId = OpenIdConnect::string($validated->getAttribute('oauth_access_token_id'));
+        $data = null !== $tokenId ? $this->store->get(GrantStore::ACCESS_TOKEN, $tokenId) : null;
         $claims = null !== $data ? OpenIdConnect::grantClaims($data) : null;
         if (null === $claims) {
             return self::bearerError('invalid_token', 'The access token carries no OpenID Connect grant.');

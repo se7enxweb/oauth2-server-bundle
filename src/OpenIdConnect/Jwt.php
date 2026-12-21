@@ -129,8 +129,8 @@ final class Jwt
             if (null === $jwk || ($jwk['alg'] ?? null) !== $alg) {
                 continue;
             }
-            $jwkKid = $jwk['kid'] ?? null;
-            if (null !== $kid && (!\is_string($jwkKid) || !hash_equals($jwkKid, $kid))) {
+            $jwkKid = OpenIdConnect::string($jwk['kid'] ?? null);
+            if (null !== $kid && (null === $jwkKid || !hash_equals($jwkKid, $kid))) {
                 continue;
             }
             $pem = self::jwkToPem($jwk);
@@ -192,14 +192,14 @@ final class Jwt
         if (false === $details) {
             return null;
         }
-        $rsa = $details['rsa'] ?? null;
-        $ec = $details['ec'] ?? null;
-        if (self::RS256 === $alg && \is_array($rsa) && isset($rsa['n'], $rsa['e']) && \is_string($rsa['n']) && \is_string($rsa['e'])) {
+        $rsa = self::object($details['rsa'] ?? null);
+        $ec = self::object($details['ec'] ?? null);
+        if (self::RS256 === $alg && null !== $rsa && isset($rsa['n'], $rsa['e']) && \is_string($rsa['n']) && \is_string($rsa['e'])) {
             return ['kty' => 'RSA', 'use' => 'sig', 'alg' => $alg, 'kid' => $kid,
                 'n' => self::base64UrlEncode($rsa['n']),
                 'e' => self::base64UrlEncode($rsa['e'])];
         }
-        if (self::ES256 === $alg && \is_array($ec) && isset($ec['x'], $ec['y']) && \is_string($ec['x']) && \is_string($ec['y'])) {
+        if (self::ES256 === $alg && null !== $ec && isset($ec['x'], $ec['y']) && \is_string($ec['x']) && \is_string($ec['y'])) {
             return ['kty' => 'EC', 'use' => 'sig', 'alg' => $alg, 'kid' => $kid, 'crv' => 'P-256',
                 'x' => self::base64UrlEncode(str_pad($ec['x'], 32, "\0", \STR_PAD_LEFT)),
                 'y' => self::base64UrlEncode(str_pad($ec['y'], 32, "\0", \STR_PAD_LEFT))];
@@ -232,7 +232,7 @@ final class Jwt
      */
     public static function jwkToPem(array $jwk): ?string
     {
-        $kty = $jwk['kty'] ?? null;
+        $kty = OpenIdConnect::string($jwk['kty'] ?? null);
         $member = static fn (string $name): ?string => isset($jwk[$name]) && \is_string($jwk[$name]) ? $jwk[$name] : null;
         $nText = $member('n');
         $eText = $member('e');
