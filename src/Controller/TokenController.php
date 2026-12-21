@@ -68,6 +68,9 @@ final class TokenController
         }
 
         $renderedResponse = $this->httpFoundationFactory->createResponse($response);
+        // a token response, and an error of the token end point, is never stored by a cache (RFC 6749, section 5.1)
+        $renderedResponse->headers->set('Cache-Control', 'no-store');
+        $renderedResponse->headers->set('Pragma', 'no-cache');
 
         $event = $this->eventDispatcher->dispatch(
             new TokenRequestResolveEvent($renderedResponse),
