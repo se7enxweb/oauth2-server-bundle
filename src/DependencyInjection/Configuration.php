@@ -27,6 +27,7 @@ final class Configuration implements ConfigurationInterface
         $rootNode->append($this->createScopesNode());
         $rootNode->append($this->createPersistenceNode());
         $rootNode->append($this->createClientNode());
+        $rootNode->append($this->createOpenIdConnectNode());
 
         $rootNode
             ->children()
@@ -294,6 +295,68 @@ final class Configuration implements ConfigurationInterface
                         ->end()
                     ->end()
                 ->end()
+            ->end()
+        ;
+
+        return $node;
+    }
+
+    private function createOpenIdConnectNode(): NodeDefinition
+    {
+        $treeBuilder = new TreeBuilder('openid_connect');
+        $node = $treeBuilder->getRootNode();
+
+        $node
+            ->info('OpenID Connect 1.0 on the authorization server: ID tokens, discovery, JWKS, userinfo, end session, token revocation')
+            ->canBeEnabled()
+            ->children()
+                ->scalarNode('issuer')
+                    ->info('The issuer: the address the bundle\'s routes are mounted at, such as https://www.example.com/oauth2 (never taken from the request)')
+                    ->defaultNull()
+                ->end()
+                ->enumNode('signing_algorithm')
+                    ->values(['RS256', 'ES256'])
+                    ->defaultValue('RS256')
+                ->end()
+                ->integerNode('id_token_ttl')
+                    ->info('Lifetime of an ID token in seconds')
+                    ->defaultValue(3600)
+                    ->min(60)
+                ->end()
+                ->scalarNode('key_file')
+                    ->info('The file of the signing keys (FileKeyStore), encrypted with the encryption key')
+                    ->defaultValue('%kernel.project_dir%/var/oauth2/openid-keys.json')
+                ->end()
+                ->scalarNode('key_store')
+                    ->info('Service id of a League\\Bundle\\OAuth2ServerBundle\\OpenIdConnect\\KeyStoreInterface (a store every node of a cluster shares); null: key_file')
+                    ->defaultNull()
+                ->end()
+                ->integerNode('key_grace_period')
+                    ->info('Seconds a rotated signing key stays in the JWKS document')
+                    ->defaultValue(604800)
+                    ->min(0)
+                ->end()
+                ->integerNode('key_rotation_days')
+                    ->info('Rotate the signing key automatically after this many days; 0: only with league:oauth2-server:openid-keys --rotate')
+                    ->defaultValue(0)
+                    ->min(0)
+                ->end()
+                ->scalarNode('grant_cache_pool')
+                    ->info('Service id of the PSR-6 cache pool that keeps nonce, auth_time and claims with the grants')
+                    ->defaultValue('cache.app')
+                ->end()
+                ->scalarNode('claims_provider')
+                    ->info('Service id of a League\\Bundle\\OAuth2ServerBundle\\OpenIdConnect\\ClaimsProviderInterface; null: DefaultClaimsProvider')
+                    ->defaultNull()
+                ->end()
+                ->booleanNode('email_verified')
+                    ->info('email_verified of the DefaultClaimsProvider: whether the e-mail addresses of the users are verified')
+                    ->defaultFalse()
+                ->end()
+            ->end()
+            ->validate()
+                ->ifTrue(static function (array $v): bool { return $v['enabled'] && (null === $v['issuer'] || '' === $v['issuer']); })
+                ->thenInvalid('league_oauth2_server.openid_connect.issuer is required when OpenID Connect is enabled')
             ->end()
         ;
 
