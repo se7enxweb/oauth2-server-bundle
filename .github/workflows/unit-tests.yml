@@ -22,6 +22,10 @@ jobs:
                 doctrine-orm: ['^2.14', '^3.0']
                 composer-flags: ['--prefer-stable']
                 can-fail: [false]
+                # Doctrine ORM 3 needs symfony/var-exporter 6.3 or later; Exponential Platform 4.6 runs ORM 2 on Symfony 5.4
+                exclude:
+                    - symfony: '5.4'
+                      doctrine-orm: '^3.0'
 
         name: "PHP ${{ matrix.php }} - Doctrine ${{ matrix.doctrine-orm }} - Symfony ${{ matrix.symfony }}${{ matrix.composer-flags != '' && format(' - Composer {0}', matrix.composer-flags) || '' }}"
 
